@@ -82,10 +82,13 @@
         <button class="nav-item" data-view="approvals">✅ Otorisasi <span id="badge-approvals" class="nav-badge">0</span></button>
         <button class="nav-item" data-view="cif-accounts">👤 CIF &amp; Rekening</button>
         <button class="nav-item" data-view="teller-transfer">💸 Kas Teller &amp; Transfer</button>
-        <button class="nav-item" data-view="financing">🏦 Pembiayaan Syariah</button>
+        <button class="nav-item" data-view="payment-qris">🧾 QRIS, Tagihan &amp; Autodebet</button>
+        <button class="nav-item" data-view="card-sdb">💳 Kartu, Buku, PIN, SDB &amp; Tiket</button>
+        <button class="nav-item" data-view="financing">🏦 Pembiayaan &amp; Angsuran</button>
+        <button class="nav-item" data-view="wealth-ziswaf">🌐 Investasi, ZISWAF &amp; Treasury</button>
         <button class="nav-item" data-view="gemini-ai">✨ Asisten Analis Gemini</button>
-        <button class="nav-item" data-view="accounting-reports">📑 Jurnal &amp; Cetak Slip</button>
-        <button class="nav-item" data-view="audit-trail">🛡️ Audit Trail</button>
+        <button class="nav-item" data-view="accounting-reports">📑 Jurnal, Neraca &amp; Cetak</button>
+        <button class="nav-item" data-view="audit-trail">🛡️ Audit Trail &amp; Reversal</button>
       </nav>
       <div class="sidebar-footer">
         <button id="btn-logout" class="btn btn-outline-light btn-block">Keluar / Ganti Meja</button>
@@ -95,8 +98,8 @@
     <main class="main-content">
       <header class="topbar">
         <div>
-          <h1 id="page-title">Dashboard Operasional</h1>
-          <p id="page-subtitle" class="text-muted">Sinkronisasi Supabase Realtime</p>
+          <h1 id="page-title">Core Banking Syariah (bankpbsinbi)</h1>
+          <p id="page-subtitle" class="text-muted">Seluruh Layanan Aktif • Sinkronisasi Supabase Realtime</p>
         </div>
         <div class="topbar-actions">
           <span class="status-pill status-live">● LIVE</span>
@@ -107,14 +110,18 @@
       <div id="view-container" class="view-container"></div>
     </main>
 
-    <nav class="mobile-bottom-nav">
+    <nav class="mobile-bottom-nav" style="overflow-x:auto;justify-content:flex-start;gap:4px;padding:6px;">
       <button class="mob-item active" data-view="dashboard">📊<span>Home</span></button>
       <button class="mob-item" data-view="approvals">✅<span>Otorisasi</span></button>
       <button class="mob-item" data-view="cif-accounts">👤<span>Rekening</span></button>
       <button class="mob-item" data-view="teller-transfer">💸<span>Kas/Trf</span></button>
+      <button class="mob-item" data-view="payment-qris">🧾<span>QRIS</span></button>
+      <button class="mob-item" data-view="card-sdb">💳<span>Kartu/SDB</span></button>
       <button class="mob-item" data-view="financing">🏦<span>Akad</span></button>
+      <button class="mob-item" data-view="wealth-ziswaf">🌐<span>ZISWAF</span></button>
       <button class="mob-item" data-view="gemini-ai">✨<span>Gemini</span></button>
       <button class="mob-item" data-view="accounting-reports">📑<span>Jurnal</span></button>
+      <button class="mob-item" data-view="audit-trail">🛡️<span>Audit</span></button>
     </nav>
   </div>
 
