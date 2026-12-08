@@ -1,0 +1,19 @@
+name: Keep Supabase Active
+
+on:
+  schedule:
+    # Berjalan otomatis setiap 3 hari sekali pada pukul 08:00 UTC (15:00 WIB)
+    - cron: '0 8 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          curl -f -s -o /dev/null \
+            -H "apikey: sb_publishable_QBwV8Oc-e13nElI4MpcJ_Q_L9doXUiC" \
+            -H "Authorization: Bearer sb_publishable_QBwV8Oc-e13nElI4MpcJ_Q_L9doXUiC" \
+            "https://dyauujhoxgkjyqlknezn.supabase.co/rest/v1/products?select=kode_produk&limit=1"
+          echo "Supabase berhasil di-ping dan tetap aktif!"
