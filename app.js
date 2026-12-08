@@ -4,6 +4,8 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let currentEmployee = null;
 let currentView = 'dashboard';
+let knownTaskIds = new Set();
+let isFirstLoad = true;
 
 const money = (val, cur = 'IDR') =>
   cur === 'USD'
@@ -21,7 +23,39 @@ function toast(msg, isErr = false) {
   el.className = 'toast' + (isErr ? ' error' : '');
   el.textContent = msg;
   document.getElementById('toast-container').appendChild(el);
-  setTimeout(() => el.remove(), 4200);
+  setTimeout(() => el.remove(), 6000);
+}
+
+function isMyApprovalTask(app, emp) {
+  if (!emp || ['COMPLETED', 'REJECTED'].includes(app.status)) return false;
+  if (app.maker_username.toLowerCase() === emp.username.toLowerCase()) return false;
+  if (app.status === 'LIVE') return ['backoffice', 'boh', 'dosen'].includes(emp.role);
+  return app.required_roles.includes(emp.role) || emp.role === 'dosen';
+}
+
+async function checkIncomingJobs() {
+  if (!currentEmployee) return;
+  const { data: apps } = await supabase.from('approvals').select('*').order('created_at', { ascending: false });
+  if (!apps) return;
+
+  const myTasks = apps.filter((a) => isMyApprovalTask(a, currentEmployee));
+  const badgeEl = document.getElementById('badge-approvals');
+  if (badgeEl) badgeEl.textContent = myTasks.length;
+
+  let adaBaru = false;
+  myTasks.forEach((t) => {
+    if (!knownTaskIds.has(t.id)) {
+      knownTaskIds.add(t.id);
+      if (!isFirstLoad) {
+        adaBaru = true;
+        toast(`🔔 JOB BARU dari ${t.maker_username.toUpperCase()}: ${t.ringkasan}`);
+      }
+    }
+  });
+  isFirstLoad = false;
+  if (adaBaru && ['dashboard', 'approvals'].includes(currentView)) {
+    renderView(currentView);
+  }
 }
 
 function printDoc(judul, noDok, htmlBody) {
@@ -59,7 +93,7 @@ async function login(username, password) {
   const { data: profiles, error: pErr } = await supabase.rpc('rpc_get_employee_profile', { p_username: uname });
   if (pErr) throw new Error(pErr.message);
   const profile = Array.isArray(profiles) ? profiles[0] : profiles;
-  if (!profile) throw new Error('Profil pegawai tidak ditemukan. Pastikan seed.sql sudah di-Run.');
+  if (!profile) throw new Error('Profil pegawai tidak ditemukan.');
 
   const { error: aErr } = await supabase.auth.signInWithPassword({ email: profile.email, password });
   if (aErr) throw new Error('Login gagal: ' + aErr.message);
@@ -70,16 +104,21 @@ async function login(username, password) {
 
 function enterApp(emp) {
   currentEmployee = emp;
+  knownTaskIds.clear();
+  isFirstLoad = true;
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('app-shell').classList.remove('hidden');
   document.getElementById('sb-user-name').textContent = emp.full_name;
   document.getElementById('sb-user-role').textContent = emp.jabatan_label;
   document.getElementById('sb-user-unit').textContent = emp.unit_kerja;
   switchView('dashboard');
+  checkIncomingJobs();
+
+  setInterval(checkIncomingJobs, 4000);
 
   supabase.channel('bankpbsinbi-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'approvals' }, () => checkIncomingJobs())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => renderView(currentView))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'approvals' }, () => renderView(currentView))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'accounts' }, () => renderView(currentView))
     .subscribe();
 }
@@ -93,8 +132,8 @@ function switchView(view) {
 async function renderView(view) {
   const box = document.getElementById('view-container');
   const { data: apps } = await supabase.from('approvals').select('*').order('created_at', { ascending: false });
-  const pendingCount = (apps || []).filter((a) => ['INAU', 'IHLD', 'LIVE'].includes(a.status)).length;
-  document.getElementById('badge-approvals').textContent = pendingCount;
+  const myTasks = (apps || []).filter((a) => isMyApprovalTask(a, currentEmployee));
+  document.getElementById('badge-approvals').textContent = myTasks.length;
 
   // 1. DASHBOARD
   if (view === 'dashboard') {
@@ -107,11 +146,12 @@ async function renderView(view) {
     const dpkUsd = (accs || []).filter((a) => a.status === 'LIVE' && a.mata_uang === 'USD').reduce((s, a) => s + Number(a.saldo), 0);
     const osFin = (fins || []).filter((f) => f.status === 'LIVE').reduce((s, f) => s + Number(f.sisa_pokok), 0);
     box.innerHTML = `
+      ${myTasks.length > 0 ? `<div class="info-box" style="border-left-color:#D97706;background:#FEF3C7;color:#92400E;">🔔 <strong>Ada ${myTasks.length} tugas otorisasi masuk ke meja Anda (${currentEmployee.username.toUpperCase()})!</strong> Ketuk menu <strong>Otorisasi</strong> untuk menyetujui.</div>` : ''}
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-label">DPK Rupiah (LIVE)</div><div class="kpi-value">${money(dpkIdr)}</div></div>
         <div class="kpi-card"><div class="kpi-label">Simpanan Valas (USD)</div><div class="kpi-value">${money(dpkUsd, 'USD')}</div></div>
         <div class="kpi-card gold"><div class="kpi-label">Pembiayaan LIVE</div><div class="kpi-value">${money(osFin)}</div></div>
-        <div class="kpi-card gold"><div class="kpi-label">Antrean Otorisasi</div><div class="kpi-value">${pendingCount} Item</div></div>
+        <div class="kpi-card gold"><div class="kpi-label">Job Meja ${currentEmployee.username.toUpperCase()}</div><div class="kpi-value">${myTasks.length} Antrean</div></div>
       </div>
       <div class="card">
         <div class="card-header"><h3>📡 Arus Transaksi Realtime Antar Meja</h3></div>
@@ -128,15 +168,16 @@ async function renderView(view) {
   else if (view === 'approvals') {
     box.innerHTML = `
       <div class="card">
-        <div class="card-header"><h3>✅ Antrean Otorisasi Maker-Checker (${currentEmployee.username.toUpperCase()})</h3></div>
-        <div class="table-wrap"><table><thead><tr><th>Modul &amp; Ref</th><th>Ringkasan</th><th class="text-right">Nominal</th><th>Maker</th><th>Status</th><th>Tindakan</th></tr></thead>
+        <div class="card-header"><h3>✅ Antrean Otorisasi Meja ${currentEmployee.username.toUpperCase()} (${myTasks.length} Tugas Anda)</h3></div>
+        <div class="table-wrap"><table><thead><tr><th>Modul &amp; Ref</th><th>Ringkasan</th><th class="text-right">Nominal</th><th>Dari → Tujuan Meja</th><th>Status</th><th>Tindakan</th></tr></thead>
         <tbody>${(apps || []).map((a) => {
           const self = a.maker_username.toLowerCase() === currentEmployee.username.toLowerCase();
           const done = ['COMPLETED', 'REJECTED'].includes(a.status);
           const ok = !done && !self && (a.required_roles.includes(currentEmployee.role) || currentEmployee.role === 'dosen');
           const isBo = a.status === 'LIVE' && ['backoffice', 'boh', 'dosen'].includes(currentEmployee.role);
-          return `<tr><td><strong>${a.modul}</strong><br/><span class="mono">${a.target_ref}</span></td><td>${a.ringkasan}</td><td class="text-right">${money(a.nominal)}</td><td>${a.maker_username}</td><td>${badge(a.status)}</td>
-          <td>${done ? 'Selesai' : self ? '<span class="badge badge-rejected">No Self-Approval</span>' : isBo ? `<button class="btn btn-sm btn-primary" data-id="${a.id}" data-act="COMPLETE_BO">✔️ Selesai BO</button>` : ok ? `<button class="btn btn-sm btn-primary" data-id="${a.id}" data-act="APPROVE_LIVE">Setujui</button> <button class="btn btn-sm btn-warning" data-id="${a.id}" data-act="IHLD">Hold</button> <button class="btn btn-sm btn-danger" data-id="${a.id}" data-act="REJECT">Tolak</button>` : `Role: ${a.required_roles.join('/')}`}</td></tr>`;
+          const targetLabel = a.status === 'LIVE' ? 'BACKOFFICE / BOH' : a.required_roles.map((r) => r.toUpperCase()).join(' / ');
+          return `<tr><td><strong>${a.modul}</strong><br/><span class="mono">${a.target_ref}</span></td><td>${a.ringkasan}</td><td class="text-right">${money(a.nominal)}</td><td><strong>${a.maker_username}</strong> → <span class="badge badge-sim">${targetLabel}</span></td><td>${badge(a.status)}</td>
+          <td>${done ? `Selesai (${a.checker_username || '-'})` : self ? `<span class="badge badge-rejected">Terkirim ke ${targetLabel}</span>` : isBo ? `<button class="btn btn-sm btn-primary" data-id="${a.id}" data-act="COMPLETE_BO">✔️ Selesai BO</button>` : ok ? `<button class="btn btn-sm btn-primary" data-id="${a.id}" data-act="APPROVE_LIVE">Setujui</button> <button class="btn btn-sm btn-warning" data-id="${a.id}" data-act="IHLD">Hold</button> <button class="btn btn-sm btn-danger" data-id="${a.id}" data-act="REJECT">Tolak</button>` : `<small>Khusus meja: <strong>${targetLabel}</strong></small>`}</td></tr>`;
         }).join('')}</tbody></table></div>
       </div>`;
     box.querySelectorAll('[data-id]').forEach((b) => b.onclick = async () => {
@@ -164,7 +205,7 @@ async function renderView(view) {
             <select name="segmen"><option value="REGULER">REGULER</option><option value="UMKM">UMKM</option><option value="KORPORASI">KORPORASI</option><option value="BSI_PRIVATE">BSI PRIVATE</option></select>
             <input name="nama_ibu_kandung" placeholder="Nama Ibu Kandung" required />
             <input name="alamat" placeholder="Alamat Domisili" required />
-            <button class="btn btn-primary">Simpan CIF (INAU)</button>
+            <button class="btn btn-primary">Simpan CIF (Kirim ke CSSPV / BOSM)</button>
           </form>
         </div>
         <div class="card"><div class="card-header"><h3>💳 Buka Rekening (Tabungan/Giro/Deposito/Valas)</h3></div>
@@ -173,7 +214,7 @@ async function renderView(view) {
             <select name="product_code" required>${(prods || []).filter((p) => ['TABUNGAN', 'GIRO', 'DEPOSITO', 'BSI_PRIVATE', 'LAYANAN_KHUSUS'].includes(p.kategori)).map((p) => `<option value="${p.kode_produk}">${p.nama_produk} (${p.akad} - ${p.mata_uang})</option>`).join('')}</select>
             <input name="nama_rekening" placeholder="Nama Tercetak di Buku/Rekening" required />
             <input type="number" name="jangka_waktu_bulan" value="0" placeholder="Tenor Deposito (Bulan, 0 jika tabungan)" />
-            <button class="btn btn-primary">Buka Rekening (INAU)</button>
+            <button class="btn btn-primary">Buka Rekening (Kirim ke CSSPV / BOSM)</button>
           </form>
         </div>
       </div>
@@ -188,7 +229,7 @@ async function renderView(view) {
       const { error } = await supabase.from('customers').insert({ ...fd, cif, status: 'INAU', created_by: currentEmployee.username });
       if (error) return toast(error.message, true);
       await supabase.from('approvals').insert({ modul: 'CIF_NASABAH', target_table: 'customers', target_ref: cif, ringkasan: `CIF Baru: ${fd.nama_lengkap}`, nominal: 0, required_roles: ['csspv', 'bosm', 'bm'], maker_username: currentEmployee.username, status: 'INAU' });
-      toast('CIF dibuat (INAU): ' + cif);
+      toast(`✅ CIF ${cif} terkirim ke meja: CSSPV / BOSM / BM`);
       renderView('cif-accounts');
     };
     document.getElementById('f-acc').onsubmit = async (e) => {
@@ -199,7 +240,7 @@ async function renderView(view) {
       const { error } = await supabase.from('accounts').insert({ ...fd, no_rekening: noRek, mata_uang: prod?.mata_uang || 'IDR', saldo: 0, jangka_waktu_bulan: Number(fd.jangka_waktu_bulan || 0), status: 'INAU', created_by: currentEmployee.username });
       if (error) return toast(error.message, true);
       await supabase.from('approvals').insert({ modul: 'PEMBUKAAN_REKENING', target_table: 'accounts', target_ref: noRek, ringkasan: `Buka Rek ${fd.product_code} a.n. ${fd.nama_rekening}`, nominal: 0, required_roles: ['csspv', 'bosm', 'bm'], maker_username: currentEmployee.username, status: 'INAU' });
-      toast('Rekening dibuat (INAU): ' + noRek);
+      toast(`✅ Rekening ${noRek} terkirim ke meja: CSSPV / BOSM / BM`);
       renderView('cif-accounts');
     };
     box.querySelectorAll('[data-rc]').forEach((b) => b.onclick = () => {
@@ -222,7 +263,7 @@ async function renderView(view) {
             <select name="rek" required>${opts}</select>
             <input type="number" name="nominal" min="1000" placeholder="Nominal" required />
             <input name="berita" placeholder="Berita transaksi" value="Transaksi Kas Cabang" />
-            <button class="btn btn-primary">Kirim ke Otorisasi (INAU)</button>
+            <button class="btn btn-primary">Kirim ke Otorisasi (TELLERSPV / BOSM)</button>
           </form>
         </div>
         <div class="card"><div class="card-header"><h3>🔁 Overbooking, BI-FAST, SKN, RTGS &amp; Kliring</h3></div>
@@ -247,7 +288,7 @@ async function renderView(view) {
         p_berita: fd.berita, p_status_eksternal: 'INTERNAL', p_maker_username: currentEmployee.username, p_maker_role: currentEmployee.role, p_required_roles: ['tellerspv', 'bosm', 'bm']
       });
       if (error) return toast(error.message, true);
-      toast('Tiket Kas Teller dibuat: ' + data.ref_no);
+      toast(`✅ Tiket Kas ${data.ref_no} terkirim ke meja: TELLERSPV / BOSM / BM`);
     };
     document.getElementById('f-trf').onsubmit = async (e) => {
       e.preventDefault();
@@ -259,7 +300,7 @@ async function renderView(view) {
         p_berita: fd.layanan, p_status_eksternal: 'SIMULASI_BI_FAST_KLIRING', p_maker_username: currentEmployee.username, p_maker_role: currentEmployee.role, p_required_roles: ['tellerspv', 'bosm', 'bm']
       });
       if (error) return toast(error.message, true);
-      toast('Transaksi dikirim ke otorisasi: ' + data.ref_no);
+      toast(`✅ Transaksi ${data.ref_no} terkirim ke meja: TELLERSPV / BOSM / BM`);
     };
   }
 
@@ -278,7 +319,7 @@ async function renderView(view) {
           <input name="biller_nama" placeholder="Nama Biller / Merchant QRIS" required />
           <input name="id_pelanggan_tagihan" placeholder="ID Pelanggan / Nomor VA" required />
           <input type="number" name="nominal" min="1000" placeholder="Nominal Pembayaran" required />
-          <button class="btn btn-primary">Proses Pembayaran (INAU)</button>
+          <button class="btn btn-primary">Proses Pembayaran (Kirim ke TELLERSPV)</button>
         </form>
       </div>
       <div class="card"><div class="card-header"><h3>Riwayat Pembayaran &amp; QRIS</h3></div>
@@ -296,7 +337,7 @@ async function renderView(view) {
       });
       if (error) return toast(error.message, true);
       await supabase.from('payments').insert({ payment_ref: 'PAY-' + Date.now(), tx_ref_no: txRes.ref_no, kategori: fd.kategori, biller_nama: fd.biller_nama, id_pelanggan_tagihan: fd.id_pelanggan_tagihan, rekening_sumber: fd.rekening_sumber, nominal: Number(fd.nominal), biaya_admin: 2500, status: 'INAU', created_by: currentEmployee.username });
-      toast('Pembayaran dibuat (INAU): ' + txRes.ref_no);
+      toast(`✅ Pembayaran ${txRes.ref_no} terkirim ke meja: TELLERSPV / BOSM / BM`);
       renderView('payment-qris');
     };
   }
@@ -324,7 +365,7 @@ async function renderView(view) {
             <select name="kategori_layanan"><option value="KLAIM_TRANSAKSI">Klaim Transaksi / ATM Gagal</option><option value="PERUBAHAN_DATA">Perubahan Data CIF / Alamat</option><option value="TUTUP_REKENING">Permohonan Penutupan Rekening</option></select>
             <input name="subjek" placeholder="Subjek Pengaduan / Layanan" required />
             <textarea name="deskripsi" rows="2" placeholder="Kronologi lengkap..." required></textarea>
-            <button class="btn btn-gold">Buat Tiket (INAU)</button>
+            <button class="btn btn-gold">Buat Tiket (Kirim ke CSSPV / BOSM)</button>
           </form>
         </div>
       </div>
@@ -353,7 +394,7 @@ async function renderView(view) {
       const { error } = await supabase.from('complaints').insert({ ...fd, tiket_no: tiket, status: 'INAU', maker_username: currentEmployee.username });
       if (error) return toast(error.message, true);
       await supabase.from('approvals').insert({ modul: 'PENGADUAN_NASABAH', target_table: 'complaints', target_ref: tiket, ringkasan: `${fd.kategori_layanan}: ${fd.subjek}`, nominal: 0, required_roles: ['csspv', 'bosm', 'boh'], maker_username: currentEmployee.username, status: 'INAU' });
-      toast('Tiket pengaduan dibuat: ' + tiket);
+      toast(`✅ Tiket ${tiket} terkirim ke meja: CSSPV / BOSM / BOH`);
       renderView('card-sdb');
     };
   }
@@ -374,7 +415,7 @@ async function renderView(view) {
           <input type="number" name="plafon" placeholder="Plafon Pembiayaan (Rp)" required />
           <input type="number" name="tenor_bulan" value="12" placeholder="Tenor (Bulan)" required />
           <input name="tujuan_penggunaan" placeholder="Tujuan & Agunan (misal: SHM / BPKB / Emas)" required />
-          <button class="btn btn-primary">Ajukan Pembiayaan (INAU)</button>
+          <button class="btn btn-primary">Ajukan Pembiayaan (Kirim ke BMGR / BM)</button>
         </form>
       </div>
       <div class="card"><div class="card-header"><h3>Portofolio Pembiayaan, Bayar Angsuran &amp; Cetak Akad/SP3</h3></div>
@@ -400,7 +441,7 @@ async function renderView(view) {
       });
       if (error) return toast(error.message, true);
       await supabase.from('approvals').insert({ modul: 'PEMBIAYAAN_SYARIAH', target_table: 'financing', target_ref: noAkad, ringkasan: `Pembiayaan ${fd.akad} CIF ${fd.cif}`, nominal: plafon, required_roles: ['bmgr', 'bm', 'bosm'], maker_username: currentEmployee.username, status: 'INAU' });
-      toast('Pengajuan Akad dikirim: ' + noAkad);
+      toast(`✅ Akad ${noAkad} terkirim ke meja: BMGR / BM / BOSM`);
       renderView('financing');
     };
     box.querySelectorAll('[data-sp3]').forEach((b) => b.onclick = () => {
@@ -418,7 +459,7 @@ async function renderView(view) {
       if (error) return toast(error.message, true);
       const sisaBaru = Math.max(0, Number(f.sisa_pokok) - Math.round(Number(f.plafon) / Number(f.tenor_bulan)));
       await supabase.from('financing').update({ sisa_pokok: sisaBaru, status: sisaBaru === 0 ? 'LUNAS' : 'LIVE' }).eq('no_akad', f.no_akad);
-      toast('Angsuran dikirim ke otorisasi: ' + txRes.ref_no);
+      toast(`✅ Angsuran ${txRes.ref_no} terkirim ke meja: TELLERSPV / BOSM / BMGR`);
       renderView('financing');
     });
   }
@@ -434,7 +475,7 @@ async function renderView(view) {
           <select name="asal" required>${opts}</select>
           <input name="detail" placeholder="Nama Program / Seri Sukuk / Jenis LC / Pasangan Valas" required />
           <input type="number" name="nominal" min="10000" placeholder="Nominal (Rp)" required />
-          <button class="btn btn-primary">Ajukan Transaksi Khusus (INAU)</button>
+          <button class="btn btn-primary">Ajukan Transaksi Khusus (Kirim ke BOSM / BM)</button>
         </form>
       </div>`;
     document.getElementById('f-spesial').onsubmit = async (e) => {
@@ -447,7 +488,7 @@ async function renderView(view) {
         p_berita: fd.detail, p_status_eksternal: 'SIMULASI_EKSTERNAL', p_maker_username: currentEmployee.username, p_maker_role: currentEmployee.role, p_required_roles: ['bosm', 'bm', 'boh']
       });
       if (error) return toast(error.message, true);
-      toast('Transaksi khusus dikirim (INAU): ' + data.ref_no);
+      toast(`✅ Transaksi ${data.ref_no} terkirim ke meja: BOSM / BM / BOH`);
     };
   }
 
