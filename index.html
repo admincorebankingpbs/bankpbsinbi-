@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bankpbsinbi — Core Banking Lab & AI Syariah</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="sim-banner no-print">
+    ⚠️ <strong>MODE SIMULASI EDUKASI (BANKPBSINBI):</strong> Bukan sistem resmi BSI &amp; tidak menggunakan uang sungguhan.
+  </div>
+
+  <!-- LAYAR LOGIN -->
+  <section id="login-screen" class="login-wrapper no-print">
+    <div class="login-card">
+      <div class="login-brand">
+        <div>
+          <h1>bankpbsinbi</h1>
+          <p class="subtitle">Core Banking Lab — Perbankan Syariah &amp; Gemini AI</p>
+        </div>
+      </div>
+      <div class="info-box">
+        <strong>Akses Meja Praktikum:</strong> Sandi bersama: <code>inbi1234</code>
+      </div>
+      <form id="login-form" class="form-stack">
+        <div class="form-group">
+          <label for="login-username">Pilih Role / Meja Pegawai</label>
+          <select id="login-username" required>
+            <option value="">-- Pilih Role Praktikum --</option>
+            <optgroup label="Frontliner & Layanan">
+              <option value="teller">teller — Teller Frontliner</option>
+              <option value="tellerspv">tellerspv — Teller Supervisor</option>
+              <option value="cs">cs — Customer Service (CS)</option>
+              <option value="csspv">csspv — Customer Service Supervisor</option>
+              <option value="funding">funding — Funding &amp; Wealth Officer</option>
+            </optgroup>
+            <optgroup label="Operasional & Kepatuhan">
+              <option value="bosm">bosm — Branch Operation &amp; Service Manager</option>
+              <option value="backoffice">backoffice — Back Office Operations</option>
+              <option value="boh">boh — Back Office Head (BOH)</option>
+              <option value="ico">ico — Internal Control Officer (ICO)</option>
+            </optgroup>
+            <optgroup label="Pembiayaan & Bisnis">
+              <option value="ao">ao — Account Officer (AO)</option>
+              <option value="analyst">analyst — Financing Analyst</option>
+              <option value="financing">financing — Financing Support &amp; Legal</option>
+              <option value="collection">collection — Collection &amp; Remedial</option>
+              <option value="bmgr">bmgr — Business Manager (BMGR)</option>
+            </optgroup>
+            <optgroup label="Pimpinan & Dosen">
+              <option value="bm">bm — Branch Manager (BM)</option>
+              <option value="dosen">dosen — Dosen / Supervisor Lab</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="login-password">Kata Sandi</label>
+          <input type="password" id="login-password" value="inbi1234" required />
+        </div>
+        <div id="login-error" class="alert alert-danger hidden"></div>
+        <button type="submit" id="btn-login" class="btn btn-primary btn-block">Masuk ke Meja Core Banking</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- DASHBOARD UTAMA -->
+  <div id="app-shell" class="app-shell hidden no-print">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>bankpbsinbi</h2>
+        <span class="badge badge-gold">INBI-001</span>
+      </div>
+      <div class="user-card">
+        <div class="user-name" id="sb-user-name">-</div>
+        <div class="user-role" id="sb-user-role">-</div>
+        <div class="user-unit" id="sb-user-unit">-</div>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">📊 Dashboard Realtime</button>
+        <button class="nav-item" data-view="approvals">✅ Otorisasi <span id="badge-approvals" class="nav-badge">0</span></button>
+        <button class="nav-item" data-view="cif-accounts">👤 CIF &amp; Rekening</button>
+        <button class="nav-item" data-view="teller-transfer">💸 Kas Teller &amp; Transfer</button>
+        <button class="nav-item" data-view="financing">🏦 Pembiayaan Syariah</button>
+        <button class="nav-item" data-view="gemini-ai">✨ Asisten Analis Gemini</button>
+        <button class="nav-item" data-view="accounting-reports">📑 Jurnal &amp; Cetak Slip</button>
+        <button class="nav-item" data-view="audit-trail">🛡️ Audit Trail</button>
+      </nav>
+      <div class="sidebar-footer">
+        <button id="btn-logout" class="btn btn-outline-light btn-block">Keluar / Ganti Meja</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Dashboard Operasional</h1>
+          <p id="page-subtitle" class="text-muted">Sinkronisasi Supabase Realtime</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill status-live">● LIVE</span>
+          <button id="btn-mobile-logout" class="btn btn-sm btn-danger">Keluar</button>
+        </div>
+      </header>
+      <div id="toast-container" class="toast-container"></div>
+      <div id="view-container" class="view-container"></div>
+    </main>
+
+    <nav class="mobile-bottom-nav">
+      <button class="mob-item active" data-view="dashboard">📊<span>Home</span></button>
+      <button class="mob-item" data-view="approvals">✅<span>Otorisasi</span></button>
+      <button class="mob-item" data-view="cif-accounts">👤<span>Rekening</span></button>
+      <button class="mob-item" data-view="teller-transfer">💸<span>Kas/Trf</span></button>
+      <button class="mob-item" data-view="financing">🏦<span>Akad</span></button>
+      <button class="mob-item" data-view="gemini-ai">✨<span>Gemini</span></button>
+      <button class="mob-item" data-view="accounting-reports">📑<span>Jurnal</span></button>
+    </nav>
+  </div>
+
+  <div id="print-area" class="print-only"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
