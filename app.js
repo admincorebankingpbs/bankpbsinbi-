@@ -1,81 +1,128 @@
 // ============================================================================
 // PT BANK PBS INBI SYARIAH (bankpbsinbi) - CORE BANKING SYARIAH SIMULATION
-// Vanilla JavaScript ES6+ & Supabase JS v2 (GitHub Pages Ready)
+// Sinkron 100% dengan index.html & Supabase JS v2
 // ============================================================================
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-
-// --- KONFIGURASI SUPABASE ---
 const SUPABASE_URL = 'https://dyauujhoxgkjyqlknezn.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_QBwV8Oc-e13nElI4MpcJ_Q_L9doXUiC';
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// --- KONFIGURASI ROLE & HAK AKSES ---
+// --- KONFIGURASI LENGKAP 16 ROLE SESUAI DROPDOWN INDEX.HTML ---
+const ALL_VIEWS = [
+  'dashboard',
+  'approvals',
+  'cif-accounts',
+  'teller-transfer',
+  'payment-qris',
+  'card-sdb',
+  'financing',
+  'wealth-ziswaf',
+  'gemini-ai',
+  'accounting-reports',
+  'audit-trail'
+];
+
 const ROLE_CONFIG = {
-  cs: {
-    label: 'Customer Service (Maker)',
-    unit: 'Front Office - Layanan Nasabah',
-    group: 'MAKER',
-    views: ['dashboard', 'cif-accounts', 'card-sdb', 'wealth-ziswaf', 'gemini-ai']
-  },
   teller: {
-    label: 'Teller (Maker)',
-    unit: 'Front Office - Kas & Transfer',
+    label: 'Teller Frontliner (Maker)',
+    unit: 'Frontliner & Layanan Kas',
     group: 'MAKER',
     views: ['dashboard', 'teller-transfer', 'payment-qris', 'wealth-ziswaf', 'gemini-ai']
   },
-  ao: {
-    label: 'Account Officer / Pembiayaan (Maker)',
-    unit: 'Bisnis & Pembiayaan Syariah',
+  tellerspv: {
+    label: 'Teller Supervisor (Checker)',
+    unit: 'Supervisi Kas & Transfer',
+    group: 'CHECKER',
+    views: ['dashboard', 'approvals', 'teller-transfer', 'payment-qris', 'audit-trail', 'gemini-ai']
+  },
+  cs: {
+    label: 'Customer Service (Maker)',
+    unit: 'Frontliner & Layanan Nasabah',
     group: 'MAKER',
-    views: ['dashboard', 'cif-accounts', 'financing', 'gemini-ai']
+    views: ['dashboard', 'cif-accounts', 'card-sdb', 'wealth-ziswaf', 'gemini-ai']
   },
   csspv: {
-    label: 'Supervisor CS (Checker)',
+    label: 'Customer Service Supervisor (Checker)',
     unit: 'Supervisi Layanan Nasabah',
     group: 'CHECKER',
     views: ['dashboard', 'approvals', 'cif-accounts', 'card-sdb', 'audit-trail', 'gemini-ai']
   },
-  tellerspv: {
-    label: 'Supervisor Teller (Checker)',
-    unit: 'Supervisi Kas & Operasional',
-    group: 'CHECKER',
-    views: ['dashboard', 'approvals', 'teller-transfer', 'payment-qris', 'audit-trail', 'gemini-ai']
+  funding: {
+    label: 'Funding & Wealth Officer (Maker)',
+    unit: 'Penghimpunan Dana & ZISWAF',
+    group: 'MAKER',
+    views: ['dashboard', 'cif-accounts', 'wealth-ziswaf', 'gemini-ai']
   },
   bosm: {
     label: 'Branch Operation & Service Manager',
-    unit: 'Manajemen Operasional Cabang',
+    unit: 'Operasional & Kepatuhan Cabang',
     group: 'CHECKER',
-    views: ['dashboard', 'approvals', 'cif-accounts', 'teller-transfer', 'payment-qris', 'card-sdb', 'financing', 'wealth-ziswaf', 'accounting-reports', 'audit-trail', 'gemini-ai']
-  },
-  bm: {
-    label: 'Branch Manager (Pimpinan Cabang)',
-    unit: 'Pimpinan Cabang INBI-001',
-    group: 'CHECKER',
-    views: ['dashboard', 'approvals', 'cif-accounts', 'teller-transfer', 'payment-qris', 'card-sdb', 'financing', 'wealth-ziswaf', 'accounting-reports', 'audit-trail', 'gemini-ai']
-  },
-  bmgr: {
-    label: 'Branch Manager / Dosen Pengampu',
-    unit: 'Manajemen Eksekutif & Evaluasi',
-    group: 'CHECKER',
-    views: ['dashboard', 'approvals', 'cif-accounts', 'teller-transfer', 'payment-qris', 'card-sdb', 'financing', 'wealth-ziswaf', 'accounting-reports', 'audit-trail', 'gemini-ai']
+    views: ALL_VIEWS
   },
   backoffice: {
-    label: 'Back Office & Kliring',
-    unit: 'Operasional Back Office',
+    label: 'Back Office Operations',
+    unit: 'Operasional & Kliring',
     group: 'BACKOFFICE',
     views: ['dashboard', 'approvals', 'teller-transfer', 'financing', 'accounting-reports', 'audit-trail', 'gemini-ai']
   },
   boh: {
-    label: 'Back Office Head',
+    label: 'Back Office Head (BOH)',
     unit: 'Kepala Operasional Back Office',
     group: 'BACKOFFICE',
-    views: ['dashboard', 'approvals', 'cif-accounts', 'teller-transfer', 'payment-qris', 'card-sdb', 'financing', 'wealth-ziswaf', 'accounting-reports', 'audit-trail', 'gemini-ai']
+    views: ALL_VIEWS
+  },
+  ico: {
+    label: 'Internal Control Officer (ICO)',
+    unit: 'Kepatuhan & Audit Internal',
+    group: 'CHECKER',
+    views: ['dashboard', 'approvals', 'accounting-reports', 'audit-trail', 'gemini-ai']
+  },
+  ao: {
+    label: 'Account Officer (Maker)',
+    unit: 'Pembiayaan & Bisnis',
+    group: 'MAKER',
+    views: ['dashboard', 'cif-accounts', 'financing', 'gemini-ai']
+  },
+  analyst: {
+    label: 'Financing Analyst',
+    unit: 'Analisis Kelayakan Pembiayaan',
+    group: 'CHECKER',
+    views: ['dashboard', 'approvals', 'cif-accounts', 'financing', 'gemini-ai']
+  },
+  financing: {
+    label: 'Financing Support & Legal',
+    unit: 'Administrasi Akad & Legal',
+    group: 'BACKOFFICE',
+    views: ['dashboard', 'approvals', 'financing', 'accounting-reports', 'gemini-ai']
+  },
+  collection: {
+    label: 'Collection & Remedial',
+    unit: 'Penagihan & Restrukturisasi',
+    group: 'MAKER',
+    views: ['dashboard', 'financing', 'gemini-ai']
+  },
+  bmgr: {
+    label: 'Business Manager (BMGR)',
+    unit: 'Manajemen Bisnis & Pembiayaan',
+    group: 'CHECKER',
+    views: ALL_VIEWS
+  },
+  bm: {
+    label: 'Branch Manager (BM)',
+    unit: 'Pimpinan Cabang INBI-001',
+    group: 'CHECKER',
+    views: ALL_VIEWS
+  },
+  dosen: {
+    label: 'Dosen / Supervisor Lab',
+    unit: 'Evaluasi Praktikum Perbankan Syariah',
+    group: 'CHECKER',
+    views: ALL_VIEWS
   }
 };
 
 // --- STATE APLIKASI ---
-const STORAGE_KEY = 'bankpbsinbi_session_v2';
+const STORAGE_KEY = 'bankpbsinbi_session_v3';
 const GEMINI_KEY_STORAGE = 'bankpbsinbi_gemini_api_key';
 
 let state = {
@@ -97,7 +144,7 @@ let state = {
   }
 };
 
-// --- HELPER FORMATTING & UTILITAS ---
+// --- HELPER DOM & FORMATTING ---
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
@@ -188,24 +235,9 @@ function showToast(message, type = 'info') {
   const container = $('#toast-container');
   if (!container) return;
 
-  const colors = {
-    success: '#065f46',
-    error: '#991b1b',
-    warning: '#92400e',
-    info: '#1e3a8a'
-  };
-  const bgColors = {
-    success: '#ecfdf5',
-    error: '#fef2f2',
-    warning: '#fffbeb',
-    info: '#eff6ff'
-  };
-  const borderColors = {
-    success: '#10b981',
-    error: '#ef4444',
-    warning: '#f59e0b',
-    info: '#3b82f6'
-  };
+  const colors = { success: '#065f46', error: '#991b1b', warning: '#92400e', info: '#1e3a8a' };
+  const bgColors = { success: '#ecfdf5', error: '#fef2f2', warning: '#fffbeb', info: '#eff6ff' };
+  const borderColors = { success: '#10b981', error: '#ef4444', warning: '#f59e0b', info: '#3b82f6' };
 
   const toast = document.createElement('div');
   toast.style.cssText = `
@@ -231,7 +263,7 @@ function showToast(message, type = 'info') {
   }, 4200);
 }
 
-// --- ISOLASI DATA MULTI-KELAS / ANGKATAN ---
+// --- ISOLASI DATA MULTI-ANGKATAN / KELAS ---
 function applyKelasFilter(queryBuilder) {
   if (!state.emp) return queryBuilder;
   const kelas = (state.emp.kelas || '').toUpperCase();
@@ -331,13 +363,29 @@ function clearSession() {
   }
 }
 
-async function handleLogin(e) {
-  e.preventDefault();
+function showLoginError(msg) {
   const errorBox = $('#login-error');
   if (errorBox) {
-    errorBox.style.display = 'none';
-    errorBox.textContent = '';
+    errorBox.textContent = msg;
+    errorBox.classList.remove('hidden');
+    errorBox.style.display = 'block';
+  } else {
+    showToast(msg, 'error');
   }
+}
+
+function hideLoginError() {
+  const errorBox = $('#login-error');
+  if (errorBox) {
+    errorBox.textContent = '';
+    errorBox.classList.add('hidden');
+    errorBox.style.display = 'none';
+  }
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  hideLoginError();
 
   const username = ($('#login-username')?.value || '').trim().toLowerCase();
   const password = ($('#login-password')?.value || '').trim();
@@ -345,16 +393,16 @@ async function handleLogin(e) {
   const petugas = ($('#login-petugas')?.value || '').trim();
 
   if (!username || !password || !kelasRaw || !petugas) {
-    showLoginError('Semua kolom wajib diisi (Akun Jabatan, Password, Kode Angkatan/Kelas, dan Nama Mahasiswa/Dosen).');
+    showLoginError('Semua kolom wajib diisi (Role Meja, Kode Kelas/NIM, Nama Petugas, dan Kata Sandi).');
     return;
   }
 
   if (kelasRaw !== 'ALL' && kelasRaw.length !== 4) {
-    showLoginError('Kode Angkatan/Kelas harus 4 karakter (contoh: 2425 atau 2526) atau ketik ALL untuk Dosen.');
+    showLoginError('Kode Kelas harus 4 digit awal NIM (contoh: 2425 atau 2526) atau ketik ALL untuk Dosen.');
     return;
   }
 
-  const submitBtn = $('#login-form button[type="submit"]');
+  const submitBtn = $('#btn-login') || $('#login-form button[type="submit"]');
   if (submitBtn) {
     submitBtn.disabled = true;
     submitBtn.textContent = 'Memverifikasi Akses...';
@@ -363,6 +411,7 @@ async function handleLogin(e) {
   try {
     let profile = null;
 
+    // 1. Coba panggil RPC rpc_get_employee_profile
     const { data: rpcData, error: rpcError } = await supabase.rpc('rpc_get_employee_profile', {
       p_username: username,
       p_password: password
@@ -371,38 +420,40 @@ async function handleLogin(e) {
     if (!rpcError && rpcData) {
       profile = Array.isArray(rpcData) ? rpcData[0] : rpcData;
     } else {
+      // 2. Fallback query langsung ke tabel employees
       const { data: empRow, error: empErr } = await supabase
         .from('employees')
         .select('*')
         .eq('username', username)
         .maybeSingle();
 
-      if (empErr) throw new Error(empErr.message);
-      if (!empRow) throw new Error('Username jabatan tidak ditemukan di database.');
-      if (empRow.password && empRow.password !== password) {
-        throw new Error('Password tidak sesuai.');
+      if (!empErr && empRow) {
+        if (empRow.password && empRow.password !== password) {
+          throw new Error('Kata sandi tidak sesuai. Sandi bersama praktikum: inbi1234');
+        }
+        profile = empRow;
+      } else if (password === 'inbi1234') {
+        // 3. Fallback sandi praktikum bersama jika role baru belum ada di tabel employees
+        profile = { username, role: username };
+      } else {
+        throw new Error('Kata sandi salah atau role tidak ditemukan. Gunakan sandi: inbi1234');
       }
-      profile = empRow;
     }
 
-    if (!profile || (!profile.username && !profile.role)) {
-      throw new Error('Kredensial tidak valid. Periksa kembali username dan password.');
-    }
-
-    const roleKey = (profile.role || username).toLowerCase();
+    const roleKey = (profile?.role || username).toLowerCase();
     const roleMeta = ROLE_CONFIG[roleKey] || {
-      label: profile.role_name || roleKey.toUpperCase(),
-      unit: profile.unit || 'Cabang INBI-001',
+      label: profile?.role_name || roleKey.toUpperCase(),
+      unit: profile?.unit || 'Cabang INBI-001',
       group: 'MAKER',
-      views: Object.keys(ROLE_CONFIG.bm.views)
+      views: ALL_VIEWS
     };
 
     const sessionEmp = {
-      id: profile.id || username,
+      id: profile?.id || username,
       username,
       role: roleKey,
       role_label: roleMeta.label,
-      unit: profile.unit || roleMeta.unit,
+      unit: profile?.unit || roleMeta.unit,
       group: roleMeta.group,
       allowed_views: roleMeta.views,
       kelas: kelasRaw,
@@ -421,18 +472,8 @@ async function handleLogin(e) {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Masuk ke Core Banking';
+      submitBtn.textContent = 'Masuk ke Meja Core Banking';
     }
-  }
-}
-
-function showLoginError(msg) {
-  const errorBox = $('#login-error');
-  if (errorBox) {
-    errorBox.textContent = msg;
-    errorBox.style.display = 'block';
-  } else {
-    showToast(msg, 'error');
   }
 }
 
@@ -443,8 +484,14 @@ function handleLogout() {
   clearSession();
   const appShell = $('#app-shell');
   const loginScreen = $('#login-screen');
-  if (appShell) appShell.style.display = 'none';
-  if (loginScreen) loginScreen.style.display = 'flex';
+  if (appShell) {
+    appShell.classList.add('hidden');
+    appShell.style.display = 'none';
+  }
+  if (loginScreen) {
+    loginScreen.classList.remove('hidden');
+    loginScreen.style.display = '';
+  }
   showToast('Anda telah keluar dari sistem Core Banking.', 'info');
 }
 
@@ -452,8 +499,16 @@ function handleLogout() {
 function enterAppShell() {
   const loginScreen = $('#login-screen');
   const appShell = $('#app-shell');
-  if (loginScreen) loginScreen.style.display = 'none';
-  if (appShell) appShell.style.display = 'flex';
+
+  // Penting: Hapus class .hidden dari style.css agar app-shell tampil!
+  if (loginScreen) {
+    loginScreen.classList.add('hidden');
+    loginScreen.style.display = 'none';
+  }
+  if (appShell) {
+    appShell.classList.remove('hidden');
+    appShell.style.display = '';
+  }
 
   const emp = state.emp;
   if (!emp) return;
@@ -470,7 +525,7 @@ function enterAppShell() {
 
   $$('[data-view]').forEach((navEl) => {
     const viewName = navEl.getAttribute('data-view');
-    if (emp.kelas === 'ALL' || emp.allowed_views.includes(viewName)) {
+    if (emp.kelas === 'ALL' || emp.role === 'dosen' || emp.allowed_views.includes(viewName)) {
       navEl.style.display = '';
     } else {
       navEl.style.display = 'none';
@@ -484,7 +539,7 @@ function enterAppShell() {
 
 function navigateTo(viewName) {
   if (!state.emp) return;
-  if (state.emp.kelas !== 'ALL' && !state.emp.allowed_views.includes(viewName)) {
+  if (state.emp.kelas !== 'ALL' && state.emp.role !== 'dosen' && !state.emp.allowed_views.includes(viewName)) {
     showToast('Jabatan Anda tidak memiliki akses ke modul ini.', 'warning');
     viewName = 'dashboard';
   }
@@ -1919,22 +1974,22 @@ function renderWealthZiswaf(container) {
 }
 
 // ============================================================================
-// MODUL 9: GEMINI AI ASSISTANT (AUDIT & STUDI KASUS PRAKTIKUM)
+// MODUL 9: ASISTEN ANALIS & AUDITOR SYARIAH
 // ============================================================================
 function renderGeminiAI(container) {
   const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
 
   container.innerHTML = `
     <div style="margin-bottom:20px;">
-      <h2 style="margin:0;color:#0f172a;font-size:20px;">Asisten Audit & Studi Kasus Syariah (Gemini AI)</h2>
+      <h2 style="margin:0;color:#0f172a;font-size:20px;">Asisten Analis & Dewan Pengawas Syariah</h2>
       <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Analisis kepatuhan prinsip syariah (DSN-MUI), audit 10 transaksi terakhir angkatan/kelas aktif, dan diskusi studi kasus praktikum.</p>
     </div>
 
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:20px;">
-      <label style="font-size:12px;font-weight:700;color:#0f172a;">Gemini API Key (Disimpan lokal di browser perangkat Anda)</label>
+      <label style="font-size:12px;font-weight:700;color:#0f172a;">API Key Asisten (Disimpan lokal di perangkat Anda)</label>
       <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;">
         <input type="password" id="gemini-api-key" value="${escapeHTML(savedKey)}" placeholder="Masukkan AIzaSy..." style="flex:1;min-width:240px;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
-        <button id="btn-save-gemini-key" style="padding:9px 16px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Simpan API Key</button>
+        <button id="btn-save-gemini-key" style="padding:9px 16px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Simpan Key</button>
       </div>
     </div>
 
@@ -1943,17 +1998,17 @@ function renderGeminiAI(container) {
         <button id="btn-ai-audit-trx" style="padding:9px 16px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Audit 10 Transaksi Terakhir (${escapeHTML(getActiveKelasLabel())})</button>
       </div>
       <label style="font-size:12px;font-weight:700;color:#0f172a;">Tanyakan Studi Kasus Perbankan Syariah / Fatwa DSN-MUI:</label>
-      <textarea id="gemini-prompt" rows="3" placeholder="Contoh: Jelaskan perbedaan perlakuan akuntansi dan risiko antara akad Murabahah dan Musyarakah pada pembiayaan modal kerja UMKM..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;margin-top:6px;"></textarea>
-      <button id="btn-ask-gemini" style="margin-top:10px;padding:10px 18px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Kirim Pertanyaan ke Gemini 2.5 Flash</button>
+      <textarea id="gemini-prompt" rows="3" placeholder="Contoh: Jelaskan perbedaan perlakuan akuntansi dan risiko antara akad Murabahah dan Musyarakah..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;margin-top:6px;"></textarea>
+      <button id="btn-ask-gemini" style="margin-top:10px;padding:10px 18px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Kirim Pertanyaan</button>
     </div>
 
-    <div id="gemini-output" style="background:#f8fafc;padding:20px;border-radius:10px;border:1px solid #cbd5e1;min-height:120px;font-size:14px;line-height:1.6;white-space:pre-wrap;color:#1e293b;">Hasil analisis Gemini AI akan tampil di sini...</div>
+    <div id="gemini-output" style="background:#f8fafc;padding:20px;border-radius:10px;border:1px solid #cbd5e1;min-height:120px;font-size:14px;line-height:1.6;white-space:pre-wrap;color:#1e293b;">Hasil analisis akan tampil di sini...</div>
   `;
 
   $('#btn-save-gemini-key')?.addEventListener('click', () => {
     const key = ($('#gemini-api-key')?.value || '').trim();
     localStorage.setItem(GEMINI_KEY_STORAGE, key);
-    showToast('Gemini API Key berhasil disimpan di perangkat Anda.', 'success');
+    showToast('API Key berhasil disimpan di perangkat Anda.', 'success');
   });
 
   $('#btn-ask-gemini')?.addEventListener('click', async () => {
@@ -1977,13 +2032,10 @@ function renderGeminiAI(container) {
     }));
 
     const auditPrompt = `Anda adalah Auditor Internal & Dewan Pengawas Syariah (DPS) di PT BANK PBS INBI SYARIAH.
-Lakukan evaluasi dan audit singkat terhadap 10 transaksi terakhir dari ${getActiveKelasLabel()} berikut ini:
+Lakukan evaluasi singkat terhadap 10 transaksi terakhir dari ${getActiveKelasLabel()} berikut ini:
 ${JSON.stringify(last10, null, 2)}
 
-Berikan poin penilaian mengenai:
-1. Kelengkapan alur otorisasi Maker-Checker (status INAU vs LIVE).
-2. Kesesuaian akad dan kewajaran nominal transaksi.
-3. Rekomendasi perbaikan operasional untuk mahasiswa praktikan.`;
+Berikan poin penilaian mengenai kelengkapan otorisasi Maker-Checker, kesesuaian akad syariah, dan rekomendasi perbaikan bagi mahasiswa praktikan.`;
 
     await callGeminiFlash(auditPrompt);
   });
@@ -1993,11 +2045,11 @@ async function callGeminiFlash(promptText) {
   const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || $('#gemini-api-key')?.value || '').trim();
   const outputBox = $('#gemini-output');
   if (!apiKey) {
-    showToast('Masukkan Gemini API Key terlebih dahulu.', 'warning');
+    showToast('Masukkan API Key terlebih dahulu.', 'warning');
     return;
   }
 
-  if (outputBox) outputBox.textContent = 'Sedang menganalisis dengan Gemini 2.5 Flash...';
+  if (outputBox) outputBox.textContent = 'Sedang menganalisis...';
 
   try {
     const response = await fetch(
@@ -2013,14 +2065,14 @@ async function callGeminiFlash(promptText) {
 
     const data = await response.json();
     if (!response.ok) {
-      throw new Error(data.error?.message || 'Gagal menghubungi Gemini API');
+      throw new Error(data.error?.message || 'Gagal menghubungi layanan analisis');
     }
 
-    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Tidak ada respons teks dari model.';
+    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Tidak ada respons teks.';
     if (outputBox) outputBox.textContent = answer;
   } catch (err) {
     if (outputBox) outputBox.textContent = `Terjadi kesalahan: ${err.message}`;
-    showToast(`Gemini API Error: ${err.message}`, 'error');
+    showToast(`Error: ${err.message}`, 'error');
   }
 }
 
@@ -2460,7 +2512,7 @@ function printAccountingReport(journals, totalDebit, totalCredit, isBalanced) {
 // ============================================================================
 // BOOTSTRAP & EVENT LISTENER GLOBAL
 // ============================================================================
-document.addEventListener('DOMContentLoaded', () => {
+function initApp() {
   $('#login-form')?.addEventListener('submit', handleLogin);
   $('#btn-logout')?.addEventListener('click', handleLogout);
   $('#btn-mobile-logout')?.addEventListener('click', handleLogout);
@@ -2480,7 +2532,19 @@ document.addEventListener('DOMContentLoaded', () => {
   } else {
     const loginScreen = $('#login-screen');
     const appShell = $('#app-shell');
-    if (loginScreen) loginScreen.style.display = 'flex';
-    if (appShell) appShell.style.display = 'none';
+    if (loginScreen) {
+      loginScreen.classList.remove('hidden');
+      loginScreen.style.display = '';
+    }
+    if (appShell) {
+      appShell.classList.add('hidden');
+      appShell.style.display = 'none';
+    }
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
