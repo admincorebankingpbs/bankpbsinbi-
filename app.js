@@ -231,7 +231,7 @@ function showToast(message, type = 'info') {
   }, 4200);
 }
 
-// --- ISOLASI DATA MULTI-KELAS ---
+// --- ISOLASI DATA MULTI-KELAS / ANGKATAN ---
 function applyKelasFilter(queryBuilder) {
   if (!state.emp) return queryBuilder;
   const kelas = (state.emp.kelas || '').toUpperCase();
@@ -243,7 +243,7 @@ function applyKelasFilter(queryBuilder) {
 
 function getActiveKelasLabel() {
   if (!state.emp) return '-';
-  return state.emp.kelas === 'ALL' ? 'SEMUA KELAS (DOSEN)' : `KELAS ${state.emp.kelas}`;
+  return state.emp.kelas === 'ALL' ? 'SEMUA ANGKATAN/KELAS (DOSEN)' : `ANGKATAN/KELAS ${state.emp.kelas}`;
 }
 
 // --- AUDIT LOG HELPER ---
@@ -345,12 +345,12 @@ async function handleLogin(e) {
   const petugas = ($('#login-petugas')?.value || '').trim();
 
   if (!username || !password || !kelasRaw || !petugas) {
-    showLoginError('Semua kolom wajib diisi (Akun Jabatan, Password, Kode Kelas, dan Nama Mahasiswa/Dosen).');
+    showLoginError('Semua kolom wajib diisi (Akun Jabatan, Password, Kode Angkatan/Kelas, dan Nama Mahasiswa/Dosen).');
     return;
   }
 
   if (kelasRaw !== 'ALL' && kelasRaw.length !== 4) {
-    showLoginError('Kode Kelas harus tepat 4 karakter (contoh: PBS4) atau ketik ALL untuk Dosen.');
+    showLoginError('Kode Angkatan/Kelas harus 4 karakter (contoh: 2425 atau 2526) atau ketik ALL untuk Dosen.');
     return;
   }
 
@@ -363,7 +363,6 @@ async function handleLogin(e) {
   try {
     let profile = null;
 
-    // Panggil RPC rpc_get_employee_profile jika tersedia di Supabase
     const { data: rpcData, error: rpcError } = await supabase.rpc('rpc_get_employee_profile', {
       p_username: username,
       p_password: password
@@ -372,7 +371,6 @@ async function handleLogin(e) {
     if (!rpcError && rpcData) {
       profile = Array.isArray(rpcData) ? rpcData[0] : rpcData;
     } else {
-      // Fallback query langsung ke tabel employees jika RPC belum dibuat / berbeda signature
       const { data: empRow, error: empErr } = await supabase
         .from('employees')
         .select('*')
@@ -470,7 +468,6 @@ function enterAppShell() {
     $('#sb-user-unit').textContent = `${emp.unit} • ${getActiveKelasLabel()}`;
   }
 
-  // Filter visibilitas menu navigasi berdasarkan role jabatan
   $$('[data-view]').forEach((navEl) => {
     const viewName = navEl.getAttribute('data-view');
     if (emp.kelas === 'ALL' || emp.allowed_views.includes(viewName)) {
@@ -545,7 +542,6 @@ async function checkIncomingJobs(isInitial = false) {
     const rows = data || [];
     state.cache.approvals = rows;
 
-    // Hitung antrean sesuai jabatan: Checker menangani INAU/IHLD, BackOffice menangani LIVE
     let actionable = [];
     if (state.emp.group === 'CHECKER' || state.emp.kelas === 'ALL') {
       actionable = rows.filter((r) => ['INAU', 'IHLD'].includes((r.status || '').toUpperCase()));
@@ -721,7 +717,7 @@ function renderDashboard(container) {
             </tr>
           </thead>
           <tbody>
-            ${recentTrx.length === 0 ? `<tr><td colspan="8" style="padding:20px;text-align:center;color:#94a3b8;">Belum ada transaksi pada kelas ini.</td></tr>` : recentTrx.map((t) => `
+            ${recentTrx.length === 0 ? `<tr><td colspan="8" style="padding:20px;text-align:center;color:#94a3b8;">Belum ada transaksi pada angkatan/kelas ini.</td></tr>` : recentTrx.map((t) => `
               <tr style="border-bottom:1px solid #f1f5f9;">
                 <td style="padding:10px;white-space:nowrap;">${formatDateTimeWIB(t.created_at)}</td>
                 <td style="padding:10px;font-family:monospace;font-weight:600;">${escapeHTML(t.ref_no || t.id)}</td>
@@ -731,7 +727,7 @@ function renderDashboard(container) {
                 <td style="padding:10px;">${getStatusBadge(t.status)}</td>
                 <td style="padding:10px;">${escapeHTML(t.nama_petugas || '-')} <span style="font-size:11px;color:#64748b;">(${escapeHTML(t.kelas || '-')})</span></td>
                 <td style="padding:10px;">
-                  <button class="btn-print-trx" data-id="${escapeHTML(t.id)}" style="padding:4px 10px;background:#0f766e;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px;">Cetak Slip</button>
+                  <button class="btn-print-trx" data-id="${escapeHTML(t.id)}" style="padding:4px 10px;background:#0f766e;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px;">Cetak Resi</button>
                 </td>
               </tr>
             `).join('')}
@@ -771,7 +767,7 @@ function renderApprovals(container) {
               <th style="padding:10px;">Ref / Modul</th>
               <th style="padding:10px;">Keterangan</th>
               <th style="padding:10px;">Nominal</th>
-              <th style="padding:10px;">Maker (Kelas)</th>
+              <th style="padding:10px;">Maker (Angkatan)</th>
               <th style="padding:10px;">Status</th>
               <th style="padding:10px;">Tindakan Otorisasi</th>
             </tr>
@@ -835,7 +831,6 @@ async function processApprovalAction(approvalId, actionType) {
   const nextStatus = newStatusMap[actionType] || 'LIVE';
 
   try {
-    // Panggil RPC rpc_process_approval jika tersedia
     const { error: rpcError } = await supabase.rpc('rpc_process_approval', {
       p_approval_id: approval.id,
       p_action: actionType,
@@ -844,7 +839,6 @@ async function processApprovalAction(approvalId, actionType) {
     });
 
     if (rpcError) {
-      // Fallback update manual ke tabel approvals dan tabel sumber
       await supabase.from('approvals').update({
         status: nextStatus,
         checker_username: state.emp.username,
@@ -866,7 +860,6 @@ async function processApprovalAction(approvalId, actionType) {
         await supabase.from(targetTable).update(updatePayload).eq('id', targetId);
       }
 
-      // Jika transaksi di-APPROVE_LIVE, update saldo rekening terkait & catat jurnal
       if (actionType === 'APPROVE_LIVE' && approval.target_table === 'transactions') {
         await applyApprovedTransactionBalance(approval);
       }
@@ -961,7 +954,6 @@ function renderCifAccounts(container) {
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:24px;">
-      <!-- Form Buat CIF Baru -->
       <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
         <h3 style="margin:0 0 14px;font-size:16px;color:#0f766e;">1. Registrasi CIF Nasabah Baru</h3>
         <form id="form-new-cif" style="display:flex;flex-direction:column;gap:10px;">
@@ -985,7 +977,6 @@ function renderCifAccounts(container) {
         </form>
       </div>
 
-      <!-- Form Buka Rekening Baru -->
       <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
         <h3 style="margin:0 0 14px;font-size:16px;color:#0369a1;">2. Pembukaan Rekening Syariah</h3>
         <form id="form-new-account" style="display:flex;flex-direction:column;gap:10px;">
@@ -1023,7 +1014,6 @@ function renderCifAccounts(container) {
       </div>
     </div>
 
-    <!-- Tabel Daftar Rekening -->
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
       <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">Daftar Rekening Nasabah (${escapeHTML(getActiveKelasLabel())})</h3>
       <div style="overflow-x:auto;">
@@ -1061,7 +1051,6 @@ function renderCifAccounts(container) {
     </div>
   `;
 
-  // Submit CIF
   $('#form-new-cif')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const cifNo = generateCIF();
@@ -1092,7 +1081,6 @@ function renderCifAccounts(container) {
     renderCurrentView();
   });
 
-  // Submit Rekening Baru
   $('#form-new-account')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const cifNo = $('#acc-cif').value;
@@ -1125,7 +1113,6 @@ function renderCifAccounts(container) {
       return;
     }
 
-    // Masukkan ke antrean approvals
     await supabase.from('approvals').insert([{
       kelas: state.emp.kelas,
       nama_petugas: state.emp.nama_petugas,
@@ -1157,7 +1144,6 @@ function renderCifAccounts(container) {
     renderCurrentView();
   });
 
-  // Tombol Cetak Rekening Koran
   $$('.btn-print-stmt', container).forEach((btn) => {
     btn.addEventListener('click', () => {
       const accNo = btn.getAttribute('data-acc');
@@ -1243,7 +1229,7 @@ function renderTellerTransfer(container) {
                 <td style="padding:10px;font-weight:600;">${t.currency === 'USD' ? formatUSD(t.amount) : formatIDR(t.amount)}</td>
                 <td style="padding:10px;">${getStatusBadge(t.status)}</td>
                 <td style="padding:10px;">
-                  <button class="btn-print-slip" data-id="${escapeHTML(t.id)}" style="padding:4px 10px;background:#0f766e;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px;">Cetak Slip</button>
+                  <button class="btn-print-slip" data-id="${escapeHTML(t.id)}" style="padding:4px 10px;background:#0f766e;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px;">Cetak Resi</button>
                 </td>
               </tr>
             `).join('')}
@@ -1279,7 +1265,6 @@ function renderTellerTransfer(container) {
 
     const refNo = generateRefNo('TRX');
 
-    // Coba panggil RPC rpc_create_transaction
     const { data: rpcRes, error: rpcErr } = await supabase.rpc('rpc_create_transaction', {
       p_kelas: state.emp.kelas,
       p_nama_petugas: state.emp.nama_petugas,
@@ -1295,7 +1280,6 @@ function renderTellerTransfer(container) {
     let insertedId = rpcRes?.id || null;
 
     if (rpcErr) {
-      // Fallback insert langsung ke tabel transactions & approvals
       const { data: trxRow, error: insErr } = await supabase.from('transactions').insert([{
         kelas: state.emp.kelas,
         nama_petugas: state.emp.nama_petugas,
@@ -1743,7 +1727,6 @@ function renderFinancing(container) {
     const tenor = Number($('#fin-tenor').value) || 12;
     const purpose = $('#fin-purpose').value.trim();
 
-    // Perhitungan Margin / Ekspektasi Imbal Hasil 8% per tahun
     const marginAmount = Math.round(principal * 0.08 * (tenor / 12));
     const totalRepayment = principal + marginAmount;
     const monthlyInstallment = Math.round(totalRepayment / tenor);
@@ -1944,7 +1927,7 @@ function renderGeminiAI(container) {
   container.innerHTML = `
     <div style="margin-bottom:20px;">
       <h2 style="margin:0;color:#0f172a;font-size:20px;">Asisten Audit & Studi Kasus Syariah (Gemini AI)</h2>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Analisis kepatuhan prinsip syariah (DSN-MUI), audit 10 transaksi terakhir kelas aktif, dan diskusi studi kasus praktikum.</p>
+      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Analisis kepatuhan prinsip syariah (DSN-MUI), audit 10 transaksi terakhir angkatan/kelas aktif, dan diskusi studi kasus praktikum.</p>
     </div>
 
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:20px;">
@@ -2055,7 +2038,7 @@ function renderAccountingReports(container) {
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
       <div>
         <h2 style="margin:0;color:#0f172a;font-size:20px;">Laporan Jurnal Umum & Neraca Saldo</h2>
-        <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Pencatatan akuntansi berpasangan (Double-Entry) otomatis seluruh transaksi kelas.</p>
+        <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Pencatatan akuntansi berpasangan (Double-Entry) otomatis seluruh transaksi angkatan/kelas.</p>
       </div>
       <button id="btn-print-accounting" style="padding:9px 16px;background:#1e293b;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Cetak Laporan Jurnal (PDF A4)</button>
     </div>
@@ -2162,7 +2145,7 @@ function renderAuditTrail(container) {
           <thead>
             <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;">
               <th style="padding:8px;">Waktu</th>
-              <th style="padding:8px;">Petugas (Kelas)</th>
+              <th style="padding:8px;">Petugas (Angkatan)</th>
               <th style="padding:8px;">Jabatan</th>
               <th style="padding:8px;">Aksi</th>
               <th style="padding:8px;">Modul</th>
@@ -2224,7 +2207,7 @@ function renderAuditTrail(container) {
 }
 
 // ============================================================================
-// MODEL DOKUMEN CETAK / PDF RESMI A4 (printDoc)
+// MODEL DOKUMEN CETAK / RESI VALIDASI ALA BSI DENGAN LOGO KAMPUS INBI (printDoc)
 // ============================================================================
 function printDoc({ docTitle, docNumber, bodyHTML }) {
   const printArea = $('#print-area');
@@ -2233,63 +2216,63 @@ function printDoc({ docTitle, docNumber, bodyHTML }) {
     return;
   }
 
-  const emp = state.emp || { kelas: '-', nama_petugas: '-', role_label: '-' };
+  const emp = state.emp || { kelas: '-', nama_petugas: '-', role_label: '-', role: '-' };
   const printedAt = formatDateTimeWIB(new Date().toISOString());
 
   printArea.innerHTML = `
-    <div style="font-family:'Times New Roman',Georgia,serif;color:#0f172a;padding:24px;max-width:780px;margin:0 auto;background:#fff;">
-      <!-- KOP SURAT RESMI -->
-      <div style="display:flex;align-items:center;gap:16px;border-bottom:3px double #0f172a;padding-bottom:12px;margin-bottom:16px;">
-        <img src="logo-inbi.png" alt="Logo INBI" style="width:68px;height:68px;object-fit:contain;" onerror="this.style.display='none'">
-        <div style="flex:1;">
-          <div style="font-size:18px;font-weight:700;letter-spacing:0.5px;color:#065f46;">PT BANK PBS INBI SYARIAH</div>
-          <div style="font-size:13px;font-weight:700;color:#1e293b;">Laboratorium Core Banking Syariah — Cabang INBI-001</div>
-          <div style="font-size:11px;color:#475569;">Program Studi S1 Perbankan Syariah • Institut Binamadani Indonesia</div>
+    <div style="font-family:'Courier New',Courier,monospace;color:#0f172a;padding:20px 24px;max-width:740px;margin:0 auto;background:#fff;border:1.5px solid #0f766e;">
+      <!-- HEADER RESI ALA BSI DENGAN LOGO KAMPUS INBI -->
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f766e;padding-bottom:12px;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <img src="logo-inbi.png" alt="Logo INBI" style="width:58px;height:58px;object-fit:contain;" onerror="this.style.display='none'">
+          <div>
+            <div style="font-family:Arial,sans-serif;font-size:17px;font-weight:800;color:#00a39d;letter-spacing:0.3px;">PT BANK PBS INBI SYARIAH</div>
+            <div style="font-family:Arial,sans-serif;font-size:11px;font-weight:700;color:#f59e0b;">LABORATORIUM CORE BANKING SYARIAH • CABANG INBI-001</div>
+            <div style="font-family:Arial,sans-serif;font-size:10px;color:#475569;">Program Studi S1 Perbankan Syariah — Institut Binamadani Indonesia</div>
+          </div>
         </div>
-        <div style="text-align:right;font-size:11px;">
-          <div style="font-weight:700;border:1px solid #0f172a;padding:3px 8px;">BUKTI PRAKTIKUM</div>
-          <div style="margin-top:4px;font-family:monospace;">${escapeHTML(docNumber)}</div>
+        <div style="text-align:right;font-family:Arial,sans-serif;">
+          <span style="display:inline-block;background:#00a39d;color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;">BUKTI VALIDASI SISTEM</span>
+          <div style="font-family:'Courier New',monospace;font-size:11px;font-weight:700;margin-top:4px;">${escapeHTML(docNumber)}</div>
         </div>
       </div>
 
-      <!-- JUDUL DOKUMEN -->
-      <div style="text-align:center;margin-bottom:16px;">
-        <div style="font-size:15px;font-weight:700;text-transform:uppercase;text-decoration:underline;">${escapeHTML(docTitle)}</div>
+      <!-- JUDUL JENIS RESI -->
+      <div style="text-align:center;font-family:Arial,sans-serif;font-size:13px;font-weight:800;letter-spacing:0.5px;padding:6px;background:#f0fdfa;border-top:1px dashed #0f766e;border-bottom:1px dashed #0f766e;margin-bottom:12px;">
+        ${escapeHTML(docTitle)}
       </div>
 
-      <!-- METADATA PRAKTIKUM WAJIB -->
-      <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;background:#f8fafc;border:1px solid #cbd5e1;">
-        <tr>
-          <td style="padding:6px 10px;border:1px solid #cbd5e1;width:22%;font-weight:700;">Kode Kelas</td>
-          <td style="padding:6px 10px;border:1px solid #cbd5e1;width:28%;">${escapeHTML(emp.kelas)}</td>
-          <td style="padding:6px 10px;border:1px solid #cbd5e1;width:22%;font-weight:700;">Jabatan / Role</td>
-          <td style="padding:6px 10px;border:1px solid #cbd5e1;width:28%;">${escapeHTML(emp.role_label)}</td>
-        </tr>
-        <tr>
-          <td style="padding:6px 10px;border:1px solid #cbd5e1;font-weight:700;">Nama Petugas</td>
-          <td style="padding:6px 10px;border:1px solid #cbd5e1;">${escapeHTML(emp.nama_petugas)}</td>
-          <td style="padding:6px 10px;border:1px solid #cbd5e1;font-weight:700;">Waktu Cetak</td>
-          <td style="padding:6px 10px;border:1px solid #cbd5e1;">${escapeHTML(printedAt)}</td>
-        </tr>
-      </table>
+      <!-- STRIP VALIDASI PETUGAS & ANGKATAN (PERSIS VALIDASI TELLER BSI) -->
+      <div style="font-size:11px;line-height:1.55;margin-bottom:14px;padding:8px 10px;background:#f8fafc;border:1px dashed #94a3b8;">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+          <span><strong>TGL/JAM VALIDASI:</strong> ${escapeHTML(printedAt)}</span>
+          <span><strong>ANGKATAN/KELAS:</strong> ${escapeHTML(emp.kelas)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+          <span><strong>PETUGAS INPUT:</strong> ${escapeHTML(emp.nama_petugas.toUpperCase())}</span>
+          <span><strong>JABATAN:</strong> ${escapeHTML(emp.role_label)}</span>
+        </div>
+      </div>
 
-      <!-- ISI DOKUMEN DINAMIS -->
-      <div style="font-size:12.5px;line-height:1.55;margin-bottom:28px;">
+      <!-- RINCIAN ISI TRANSAKSI / DOKUMEN -->
+      <div style="font-size:12px;line-height:1.6;margin-bottom:18px;">
         ${bodyHTML}
       </div>
 
-      <!-- FOOTER PENGESAHAN -->
-      <div style="display:flex;justify-content:space-between;margin-top:32px;font-size:12px;">
-        <div style="text-align:center;width:220px;">
-          <div>Mengetahui,</div>
-          <div>Supervisor / Dosen Pengampu</div>
-          <div style="height:64px;"></div>
-          <div style="border-top:1px solid #0f172a;padding-top:4px;font-weight:700;">( ........................................ )</div>
+      <!-- CATATAN SYARIAH & PENGESAHAN -->
+      <div style="border-top:1px dashed #0f766e;padding-top:10px;font-family:Arial,sans-serif;font-size:10.5px;color:#475569;text-align:center;margin-bottom:18px;">
+        Resi ini dicetak secara elektronik dari sistem Core Banking PT BANK PBS INBI SYARIAH dan merupakan bukti sah pelaksanaan praktikum.
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-family:Arial,sans-serif;font-size:11.5px;padding:0 16px;">
+        <div style="text-align:center;width:200px;">
+          <div>Nasabah / Pemeriksa,</div>
+          <div style="height:54px;"></div>
+          <div style="border-top:1px solid #0f172a;padding-top:4px;font-weight:700;">( .................................... )</div>
         </div>
-        <div style="text-align:center;width:220px;">
-          <div>Depok, ${escapeHTML(printedAt.split(',')[0])}</div>
-          <div>Petugas Praktikum (${escapeHTML(emp.role.toUpperCase())})</div>
-          <div style="height:64px;"></div>
+        <div style="text-align:center;width:200px;">
+          <div>Petugas Bank (${escapeHTML((emp.role || '').toUpperCase())}),</div>
+          <div style="height:54px;"></div>
           <div style="border-top:1px solid #0f172a;padding-top:4px;font-weight:700;">${escapeHTML(emp.nama_petugas)}</div>
         </div>
       </div>
@@ -2302,20 +2285,46 @@ function printDoc({ docTitle, docNumber, bodyHTML }) {
 function printTransactionSlip(trx) {
   const nominalText = trx.currency === 'USD' ? formatUSD(trx.amount) : formatIDR(trx.amount);
   const bodyHTML = `
-    <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;">
-      <tr><td style="padding:8px;border:1px solid #94a3b8;width:35%;font-weight:700;">Nomor Referensi</td><td style="padding:8px;border:1px solid #94a3b8;font-family:monospace;">${escapeHTML(trx.ref_no)}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #94a3b8;font-weight:700;">Tanggal & Waktu Transaksi</td><td style="padding:8px;border:1px solid #94a3b8;">${formatDateTimeWIB(trx.created_at)}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #94a3b8;font-weight:700;">Jenis Transaksi</td><td style="padding:8px;border:1px solid #94a3b8;">${escapeHTML(trx.trx_type)}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #94a3b8;font-weight:700;">Rekening Nasabah</td><td style="padding:8px;border:1px solid #94a3b8;">${escapeHTML(trx.account_number)} ${trx.customer_name ? `(${escapeHTML(trx.customer_name)})` : ''}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #94a3b8;font-weight:700;">Rekening / Tujuan</td><td style="padding:8px;border:1px solid #94a3b8;">${escapeHTML(trx.target_account || '-')}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #94a3b8;font-weight:700;">Nominal Transaksi</td><td style="padding:8px;border:1px solid #94a3b8;font-size:14px;font-weight:700;">${nominalText}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #94a3b8;font-weight:700;">Keterangan / Berita</td><td style="padding:8px;border:1px solid #94a3b8;">${escapeHTML(trx.note || '-')}</td></tr>
-      <tr><td style="padding:8px;border:1px solid #94a3b8;font-weight:700;">Status Otorisasi</td><td style="padding:8px;border:1px solid #94a3b8;font-weight:700;">${escapeHTML(trx.status)}</td></tr>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <tr>
+        <td style="padding:4px 0;width:36%;">NO. REFERENSI</td>
+        <td style="padding:4px 0;font-weight:700;">: ${escapeHTML(trx.ref_no)}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 0;">WAKTU TRANSAKSI</td>
+        <td style="padding:4px 0;">: ${formatDateTimeWIB(trx.created_at)}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 0;">JENIS TRANSAKSI</td>
+        <td style="padding:4px 0;font-weight:700;">: ${escapeHTML(trx.trx_type)}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 0;">REKENING NASABAH</td>
+        <td style="padding:4px 0;">: ${escapeHTML(trx.account_number)} ${trx.customer_name ? `a.n ${escapeHTML(trx.customer_name.toUpperCase())}` : ''}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 0;">REKENING / TUJUAN</td>
+        <td style="padding:4px 0;">: ${escapeHTML(trx.target_account || '-')}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 0;">KETERANGAN / BERITA</td>
+        <td style="padding:4px 0;">: ${escapeHTML(trx.note || '-')}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 0;">STATUS OTORISASI</td>
+        <td style="padding:4px 0;font-weight:700;">: ${escapeHTML(trx.status)}</td>
+      </tr>
+      <tr>
+        <td colspan="2" style="padding:10px 0 4px;border-top:1px dashed #94a3b8;"></td>
+      </tr>
+      <tr style="background:#f0fdfa;">
+        <td style="padding:8px 6px;font-family:Arial,sans-serif;font-weight:800;font-size:13px;">TOTAL NOMINAL</td>
+        <td style="padding:8px 6px;font-family:Arial,sans-serif;font-weight:800;font-size:15px;color:#0f766e;">: ${nominalText}</td>
+      </tr>
     </table>
-    <p style="margin-top:12px;font-size:11px;color:#475569;">Slip ini merupakan bukti sah transaksi simulasi Core Banking PT BANK PBS INBI SYARIAH.</p>
   `;
   printDoc({
-    docTitle: 'SLIP VALIDASI TRANSAKSI TELLER & TRANSFER',
+    docTitle: 'RESI BUKTI TRANSAKSI TELLER & TRANSFER SYARIAH',
     docNumber: trx.ref_no,
     bodyHTML
   });
@@ -2327,12 +2336,12 @@ function printAccountStatement(acc) {
   );
 
   const bodyHTML = `
-    <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;margin-bottom:14px;">
+    <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;margin-bottom:14px;font-family:Arial,sans-serif;">
       <tr>
         <td style="padding:6px 10px;border:1px solid #94a3b8;font-weight:700;width:25%;">Nomor Rekening</td>
-        <td style="padding:6px 10px;border:1px solid #94a3b8;font-family:monospace;font-weight:700;">${escapeHTML(acc.account_number)}</td>
+        <td style="padding:6px 10px;border:1px solid #94a3b8;font-family:'Courier New',monospace;font-weight:700;">${escapeHTML(acc.account_number)}</td>
         <td style="padding:6px 10px;border:1px solid #94a3b8;font-weight:700;width:25%;">Nomor CIF</td>
-        <td style="padding:6px 10px;border:1px solid #94a3b8;font-family:monospace;">${escapeHTML(acc.cif_no)}</td>
+        <td style="padding:6px 10px;border:1px solid #94a3b8;font-family:'Courier New',monospace;">${escapeHTML(acc.cif_no)}</td>
       </tr>
       <tr>
         <td style="padding:6px 10px;border:1px solid #94a3b8;font-weight:700;">Nama Pemilik</td>
@@ -2342,14 +2351,14 @@ function printAccountStatement(acc) {
       </tr>
       <tr>
         <td style="padding:6px 10px;border:1px solid #94a3b8;font-weight:700;">Saldo Akhir</td>
-        <td colspan="3" style="padding:6px 10px;border:1px solid #94a3b8;font-weight:700;font-size:14px;">${acc.currency === 'USD' ? formatUSD(acc.balance) : formatIDR(acc.balance)}</td>
+        <td colspan="3" style="padding:6px 10px;border:1px solid #94a3b8;font-weight:700;font-size:14px;color:#0f766e;">${acc.currency === 'USD' ? formatUSD(acc.balance) : formatIDR(acc.balance)}</td>
       </tr>
     </table>
 
-    <div style="font-weight:700;margin-bottom:6px;">Rincian Mutasi Transaksi Rekening:</div>
-    <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;font-size:11.5px;">
+    <div style="font-family:Arial,sans-serif;font-weight:700;margin-bottom:6px;">Rincian Mutasi Transaksi Rekening:</div>
+    <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;font-size:11px;font-family:Arial,sans-serif;">
       <thead>
-        <tr style="background:#f1f5f9;">
+        <tr style="background:#f0fdfa;">
           <th style="padding:6px;border:1px solid #94a3b8;text-align:left;">Tanggal</th>
           <th style="padding:6px;border:1px solid #94a3b8;text-align:left;">No. Ref</th>
           <th style="padding:6px;border:1px solid #94a3b8;text-align:left;">Keterangan</th>
@@ -2363,7 +2372,7 @@ function printAccountStatement(acc) {
           return `
             <tr>
               <td style="padding:6px;border:1px solid #94a3b8;">${formatDateTimeWIB(t.created_at)}</td>
-              <td style="padding:6px;border:1px solid #94a3b8;font-family:monospace;">${escapeHTML(t.ref_no)}</td>
+              <td style="padding:6px;border:1px solid #94a3b8;font-family:'Courier New',monospace;">${escapeHTML(t.ref_no)}</td>
               <td style="padding:6px;border:1px solid #94a3b8;">${escapeHTML(t.trx_type)} - ${escapeHTML(t.note || '')}</td>
               <td style="padding:6px;border:1px solid #94a3b8;text-align:right;font-weight:700;">${isCredit ? '+' : '-'} ${acc.currency === 'USD' ? formatUSD(t.amount) : formatIDR(t.amount)}</td>
               <td style="padding:6px;border:1px solid #94a3b8;text-align:center;">${escapeHTML(t.status)}</td>
@@ -2383,9 +2392,9 @@ function printAccountStatement(acc) {
 
 function printFinancingContract(fin) {
   const bodyHTML = `
-    <p>Berdasarkan hasil analisis kelayakan pembiayaan syariah pada <strong>PT BANK PBS INBI SYARIAH</strong>, dengan ini menerbitkan Surat Persetujuan Prinsip Pembiayaan (SP3) / Ikhtisar Akad dengan rincian sebagai berikut:</p>
-    <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;margin:12px 0;">
-      <tr><td style="padding:7px;border:1px solid #94a3b8;width:38%;font-weight:700;">Nomor Akad / Kontrak</td><td style="padding:7px;border:1px solid #94a3b8;font-family:monospace;font-weight:700;">${escapeHTML(fin.contract_no)}</td></tr>
+    <p style="font-family:Arial,sans-serif;">Berdasarkan hasil analisis kelayakan pembiayaan syariah pada <strong>PT BANK PBS INBI SYARIAH</strong>, dengan ini menerbitkan Surat Persetujuan Prinsip Pembiayaan (SP3) / Ikhtisar Akad dengan rincian sebagai berikut:</p>
+    <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;margin:12px 0;font-family:Arial,sans-serif;">
+      <tr><td style="padding:7px;border:1px solid #94a3b8;width:38%;font-weight:700;">Nomor Akad / Kontrak</td><td style="padding:7px;border:1px solid #94a3b8;font-family:'Courier New',monospace;font-weight:700;">${escapeHTML(fin.contract_no)}</td></tr>
       <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Nama Nasabah / Debitur</td><td style="padding:7px;border:1px solid #94a3b8;">${escapeHTML(fin.customer_name)}</td></tr>
       <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Rekening Pencairan</td><td style="padding:7px;border:1px solid #94a3b8;">${escapeHTML(fin.account_number)}</td></tr>
       <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Skema Akad Syariah</td><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">${escapeHTML(fin.akad)}</td></tr>
@@ -2396,7 +2405,7 @@ function printFinancingContract(fin) {
       <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Jangka Waktu & Angsuran / Bulan</td><td style="padding:7px;border:1px solid #94a3b8;">${escapeHTML(fin.tenor_months)} Bulan — <strong>${formatIDR(fin.monthly_installment)} / bulan</strong></td></tr>
       <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Status Akad</td><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">${escapeHTML(fin.status)}</td></tr>
     </table>
-    <p style="font-size:11.5px;">Nasabah menyatakan tunduk dan patuh pada ketentuan Fatwa Dewan Syariah Nasional Majelis Ulama Indonesia (DSN-MUI) yang berlaku untuk akad <strong>${escapeHTML(fin.akad)}</strong>.</p>
+    <p style="font-family:Arial,sans-serif;font-size:11px;">Nasabah menyatakan tunduk dan patuh pada ketentuan Fatwa Dewan Syariah Nasional Majelis Ulama Indonesia (DSN-MUI) yang berlaku untuk akad <strong>${escapeHTML(fin.akad)}</strong>.</p>
   `;
 
   printDoc({
@@ -2408,13 +2417,13 @@ function printFinancingContract(fin) {
 
 function printAccountingReport(journals, totalDebit, totalCredit, isBalanced) {
   const bodyHTML = `
-    <div style="margin-bottom:10px;">
+    <div style="margin-bottom:10px;font-family:Arial,sans-serif;">
       <strong>Lingkup Laporan:</strong> ${escapeHTML(getActiveKelasLabel())} |
       <strong>Status Neraca:</strong> ${isBalanced ? 'SEIMBANG (BALANCE)' : 'SELISIH'}
     </div>
-    <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;font-size:11px;">
+    <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;font-size:11px;font-family:Arial,sans-serif;">
       <thead>
-        <tr style="background:#f1f5f9;">
+        <tr style="background:#f0fdfa;">
           <th style="padding:6px;border:1px solid #94a3b8;text-align:left;">Ref No</th>
           <th style="padding:6px;border:1px solid #94a3b8;text-align:left;">Akun Perkiraan (COA)</th>
           <th style="padding:6px;border:1px solid #94a3b8;text-align:left;">Keterangan</th>
@@ -2425,7 +2434,7 @@ function printAccountingReport(journals, totalDebit, totalCredit, isBalanced) {
       <tbody>
         ${journals.map((j) => `
           <tr>
-            <td style="padding:5px;border:1px solid #94a3b8;font-family:monospace;">${escapeHTML(j.ref_no)}</td>
+            <td style="padding:5px;border:1px solid #94a3b8;font-family:'Courier New',monospace;">${escapeHTML(j.ref_no)}</td>
             <td style="padding:5px;border:1px solid #94a3b8;padding-left:${Number(j.credit) > 0 ? '20px' : '5px'};">${escapeHTML(j.account_name)}</td>
             <td style="padding:5px;border:1px solid #94a3b8;">${escapeHTML(j.description)}</td>
             <td style="padding:5px;border:1px solid #94a3b8;text-align:right;">${Number(j.debit) > 0 ? formatIDR(j.debit) : '-'}</td>
@@ -2452,14 +2461,10 @@ function printAccountingReport(journals, totalDebit, totalCredit, isBalanced) {
 // BOOTSTRAP & EVENT LISTENER GLOBAL
 // ============================================================================
 document.addEventListener('DOMContentLoaded', () => {
-  // Pasang event listener login
   $('#login-form')?.addEventListener('submit', handleLogin);
-
-  // Pasang event listener logout desktop & mobile
   $('#btn-logout')?.addEventListener('click', handleLogout);
   $('#btn-mobile-logout')?.addEventListener('click', handleLogout);
 
-  // Pasang event listener navigasi sidebar/tab
   $$('[data-view]').forEach((navItem) => {
     navItem.addEventListener('click', (e) => {
       e.preventDefault();
@@ -2468,7 +2473,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Cek sesi tersimpan di localStorage agar tidak ter-logout saat refresh
   const existingSession = loadSession();
   if (existingSession && existingSession.username && existingSession.kelas) {
     state.emp = existingSession;
