@@ -36,7 +36,7 @@ const ROLE_CONFIG = {
   dosen: { shortName: 'Dosen (All)', label: 'Dosen / Supervisor Lab', unit: 'Pengawas Praktikum Perbankan Syariah', group: 'SUPERVISOR_ALL', approvalModules: ['ALL'], views: ALL_VIEWS, maxLimit: Infinity, jobDesc: 'Super-Control Praktikum: Memantau seluruh kelas & semua divisi sekaligus.' }
 };
 
-const STORAGE_KEY = 'bankpbsinbi_session_v12';
+const STORAGE_KEY = 'bankpbsinbi_session_v13';
 let state = {
   emp: null, activeView: 'dashboard', realtimeChannel: null, pollingTimer: null, lastQueueIds: new Set(),
   cache: { customers: [], accounts: [], transactions: [], financing: [], approvals: [], payments: [], complaints: [], journals: [], audits: [] }
@@ -58,6 +58,11 @@ const formatWIB = (iso) => {
   const d = iso ? new Date(iso) : new Date();
   return isNaN(d.getTime()) ? '-' : d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB';
 };
+
+// Pembaca field fleksibel (menangani nama kolom cif / cif_no, full_name / name, dll.)
+const getCifVal = (c) => c?.cif || c?.cif_no || '-';
+const getCustName = (c) => c?.full_name || c?.name || c?.nama_nasabah || '-';
+const getAccCif = (a) => a?.cif || a?.cif_no || '-';
 
 function getStatusBadge(status) {
   const s = (status || 'INAU').toUpperCase();
@@ -85,7 +90,7 @@ function showToast(msg, type = 'info') {
 // Helper insert cerdas: otomatis membuang kolom jika nama kolom tidak ada di tabel Supabase
 async function safeInsert(table, fullPayload, returnRow = false) {
   let payload = { ...fullPayload };
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 25; i++) {
     let q = supabase.from(table).insert([payload]);
     if (returnRow) q = q.select().single();
     const res = await q;
@@ -477,7 +482,7 @@ function renderCifAccounts(box) {
           <label style="font-size:12px;font-weight:700;color:#475569;">Pilih CIF Nasabah Terdaftar (${customers.length} CIF):</label>
           <select id="a-cif" required style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
             <option value="">-- Pilih CIF Nasabah --</option>
-            ${customers.map((c) => `<option value="${escapeHTML(c.cif_no)}">${escapeHTML(c.cif_no)} - ${escapeHTML(c.full_name)} (NIK: ${escapeHTML(c.nik || '-')})</option>`).join('')}
+            ${customers.map((c) => `<option value="${escapeHTML(getCifVal(c))}">${escapeHTML(getCifVal(c))} - ${escapeHTML(getCustName(c))} (NIK: ${escapeHTML(c.nik || '-')})</option>`).join('')}
           </select>
           <label style="font-size:12px;font-weight:700;color:#475569;">Pilih Produk Simpanan Syariah:</label>
           <select id="a-prod" required style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">${SAVINGS_PRODUCTS.map((p) => `<option value="${escapeHTML(p.label)}">${escapeHTML(p.label)}</option>`).join('')}</select>
@@ -488,7 +493,7 @@ function renderCifAccounts(box) {
         <div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:10px;">
           <div style="font-size:12px;font-weight:700;color:#0f766e;margin-bottom:6px;">Data Master CIF Nasabah (${customers.length}):</div>
           <div style="max-height:170px;overflow-y:auto;font-size:12px;">
-            ${customers.map((c) => `<div style="padding:6px;border-bottom:1px solid #f1f5f9;"><strong>${escapeHTML(c.cif_no)}</strong> • ${escapeHTML(c.full_name)}<br><span style="color:#64748b;">Ibu: ${escapeHTML(c.mother_name || '-')} | HP: ${escapeHTML(c.phone || '-')}</span></div>`).join('') || '<div style="color:#94a3b8;">Belum ada CIF. Isi form di sebelah kiri dulu.</div>'}
+            ${customers.map((c) => `<div style="padding:6px;border-bottom:1px solid #f1f5f9;"><strong>${escapeHTML(getCifVal(c))}</strong> • ${escapeHTML(getCustName(c))}<br><span style="color:#64748b;">Ibu: ${escapeHTML(c.mother_name || c.ibu_kandung || '-')} | HP: ${escapeHTML(c.phone || '-')}</span></div>`).join('') || '<div style="color:#94a3b8;">Belum ada CIF. Isi form di sebelah kiri dulu.</div>'}
           </div>
         </div>
       </div>
@@ -497,13 +502,13 @@ function renderCifAccounts(box) {
       <h3 style="margin:0 0 10px;font-size:15px;">Daftar Rekening Nasabah INBI (${accounts.length} Rekening)</h3>
       <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
         <thead><tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;"><th style="padding:8px;">No. Rek</th><th style="padding:8px;">Nasabah / CIF</th><th style="padding:8px;">Produk</th><th style="padding:8px;">Saldo</th><th style="padding:8px;">Status</th><th style="padding:8px;">Aksi</th></tr></thead>
-        <tbody>${accounts.map((a) => `<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:8px;font-family:monospace;font-weight:700;">${escapeHTML(a.account_number)}</td><td style="padding:8px;"><strong>${escapeHTML(a.customer_name)}</strong><br><span style="font-size:11px;color:#64748b;">${escapeHTML(a.cif_no)}</span></td><td style="padding:8px;">${escapeHTML(a.akad)}</td><td style="padding:8px;font-weight:700;color:#0f766e;">${formatRp(a.balance, a.currency)}</td><td style="padding:8px;">${getStatusBadge(a.status)}</td><td style="padding:8px;"><button class="btn-rk" data-acc="${escapeHTML(a.account_number)}" style="padding:3px 8px;background:#1e293b;color:#fff;border:none;border-radius:4px;cursor:pointer;">Cetak</button></td></tr>`).join('') || '<tr><td colspan="6" style="padding:14px;text-align:center;color:#94a3b8;">Belum ada rekening.</td></tr>'}</tbody>
+        <tbody>${accounts.map((a) => `<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:8px;font-family:monospace;font-weight:700;">${escapeHTML(a.account_number)}</td><td style="padding:8px;"><strong>${escapeHTML(a.customer_name)}</strong><br><span style="font-size:11px;color:#64748b;">${escapeHTML(getAccCif(a))}</span></td><td style="padding:8px;">${escapeHTML(a.akad)}</td><td style="padding:8px;font-weight:700;color:#0f766e;">${formatRp(a.balance, a.currency)}</td><td style="padding:8px;">${getStatusBadge(a.status)}</td><td style="padding:8px;"><button class="btn-rk" data-acc="${escapeHTML(a.account_number)}" style="padding:3px 8px;background:#1e293b;color:#fff;border:none;border-radius:4px;cursor:pointer;">Cetak</button></td></tr>`).join('') || '<tr><td colspan="6" style="padding:14px;text-align:center;color:#94a3b8;">Belum ada rekening.</td></tr>'}</tbody>
       </table>
     </div>`;
 
   $('#f-cif')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const cif = generateCIF();
+    const cifVal = generateCIF();
     const full_name = $('#c-name').value.trim();
     const mother_name = $('#c-mother').value.trim();
     const dob = $('#c-dob').value.trim();
@@ -516,9 +521,12 @@ function renderCifAccounts(box) {
     const cifPayload = {
       kelas: state.emp.kelas,
       nama_petugas: state.emp.nama_petugas,
-      cif_no: cif,
+      cif: cifVal,
+      cif_no: cifVal,
       full_name,
+      name: full_name,
       mother_name,
+      ibu_kandung: mother_name,
       nik: $('#c-nik').value.trim(),
       phone: $('#c-phone').value.trim(),
       birth_info: dob,
@@ -537,15 +545,17 @@ function renderCifAccounts(box) {
       showToast(`Gagal simpan CIF: ${error.message}`, 'error');
       return;
     }
-    await writeAudit('CREATE_CIF', 'CIF', cif, `CIF baru a.n ${full_name} (Ibu: ${mother_name})`);
-    showToast(`CIF ${cif} (${full_name}) berhasil disimpan! Silakan pilih di menu Pembukaan Rekening.`, 'success');
+    await writeAudit('CREATE_CIF', 'CIF', cifVal, `CIF baru a.n ${full_name} (Ibu: ${mother_name})`);
+    showToast(`CIF ${cifVal} (${full_name}) berhasil disimpan! Silakan pilih di menu Pembukaan Rekening.`, 'success');
     renderCurrentView();
   });
 
   $('#f-acc')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const cust = state.cache.customers.find((c) => c.cif_no === $('#a-cif').value);
+    const selectedCif = $('#a-cif').value;
+    const cust = state.cache.customers.find((c) => getCifVal(c) === selectedCif);
     if (!cust) { showToast('Pilih CIF nasabah terlebih dahulu!', 'warning'); return; }
+    const custName = getCustName(cust);
     const akad = $('#a-prod').value;
     const spec = SAVINGS_PRODUCTS.find((p) => p.label === akad) || SAVINGS_PRODUCTS[0];
     const dep = Number($('#a-dep').value) || 0;
@@ -554,8 +564,9 @@ function renderCifAccounts(box) {
     const accPayload = {
       kelas: state.emp.kelas,
       nama_petugas: state.emp.nama_petugas,
-      cif_no: cust.cif_no,
-      customer_name: cust.full_name,
+      cif: selectedCif,
+      cif_no: selectedCif,
+      customer_name: custName,
       account_number: accNo,
       akad,
       nisbah_info: spec.nisbah,
@@ -577,7 +588,7 @@ function renderCifAccounts(box) {
       module_name: 'PEMBUKAAN REKENING',
       target_table: 'accounts',
       record_id: String(row?.id || accNo),
-      description: `Buka Rek ${akad} a.n ${cust.full_name}`,
+      description: `Buka Rek ${akad} a.n ${custName}`,
       amount: dep,
       status: 'INAU',
       created_at: new Date().toISOString()
@@ -596,8 +607,8 @@ function renderCifAccounts(box) {
 
   $$('.btn-rk', box).forEach((b) => b.addEventListener('click', () => {
     const a = state.cache.accounts.find((x) => x.account_number === b.getAttribute('data-acc'));
-    const c = a ? state.cache.customers.find((x) => x.cif_no === a.cif_no) : null;
-    if (a) printDocumentWindow({ title: 'BUKTI KEPEMILIKAN REKENING / REKENING KORAN', docNo: a.account_number, status: a.status, customer: a.customer_name, account: a.account_number, product: a.akad, amount: a.balance, currency: a.currency, rows: [{ label: 'Nomor CIF', value: a.cif_no }, { label: 'Ibu Kandung / KYC', value: c?.mother_name || c?.address || c?.alamat || '-' }, { label: 'Ketentuan Nisbah', value: a.nisbah_info || '-' }] });
+    const c = a ? state.cache.customers.find((x) => getCifVal(x) === getAccCif(a)) : null;
+    if (a) printDocumentWindow({ title: 'BUKTI KEPEMILIKAN REKENING / REKENING KORAN', docNo: a.account_number, status: a.status, customer: a.customer_name, account: a.account_number, product: a.akad, amount: a.balance, currency: a.currency, rows: [{ label: 'Nomor CIF', value: getAccCif(a) }, { label: 'Ibu Kandung / KYC', value: c?.mother_name || c?.ibu_kandung || c?.address || c?.alamat || '-' }, { label: 'Ketentuan Nisbah', value: a.nisbah_info || '-' }] });
   }));
 }
 
@@ -678,7 +689,7 @@ function renderCardSdb(box) {
     <form id="f-cmp" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
       <select id="cm-name" required style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
         <option value="">-- Pilih Nasabah (CIF) --</option>
-        ${customers.map((c) => `<option value="${escapeHTML(c.full_name)}">${escapeHTML(c.cif_no)} - ${escapeHTML(c.full_name)}</option>`).join('')}
+        ${customers.map((c) => `<option value="${escapeHTML(getCustName(c))}">${escapeHTML(getCifVal(c))} - ${escapeHTML(getCustName(c))}</option>`).join('')}
       </select>
       <select id="cm-cat" style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;"><option value="KARTU_ATM_INBI">Penerbitan / Blokir Kartu ATM INBI</option><option value="SEWA_SDB">Sewa Safe Deposit Box (SDB)</option><option value="KOMPLAIN_TRANSAKSI">Komplain Transaksi / QRIS</option></select>
       <input id="cm-desc" required placeholder="Detail Permohonan / Nomor Kartu" style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
