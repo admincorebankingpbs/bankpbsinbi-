@@ -3,23 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>bankpbsinbi — Core Banking Lab & AI Syariah</title>
+  <title>bankpbsinbi — Core Banking PT BANK PBS INBI SYARIAH</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <div class="sim-banner no-print">
-    ⚠️ <strong>MODE SIMULASI EDUKASI (BANKPBSINBI):</strong> Bukan sistem resmi BSI &amp; tidak menggunakan uang sungguhan.
+    🏦 <strong>CORE BANKING LAB — PT BANK PBS INBI SYARIAH (BANKPBSINBI):</strong> Tata Kelola Core Banking Syariah • Cabang Utama INBI-001
   </div>
 
   <!-- LAYAR LOGIN -->
   <section id="login-screen" class="login-wrapper no-print">
     <div class="login-card">
       <div class="login-brand" style="display:flex;align-items:center;gap:10px;">
-        <img src="logo-inbi.png" alt="Logo Kampus" style="width:36px;height:36px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'" />
+        <img src="logo-inbi.png" alt="Logo INBI" style="width:40px;height:40px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'" />
         <div>
           <h1>bankpbsinbi</h1>
-          <p class="subtitle">Core Banking Lab — Perbankan Syariah &amp; Gemini AI</p>
+          <p class="subtitle">PT BANK PBS INBI SYARIAH — Cabang Utama INBI-001</p>
         </div>
       </div>
       <div class="info-box">
@@ -29,29 +29,29 @@
         <div class="form-group">
           <label for="login-username">Pilih Role / Meja Pegawai</label>
           <select id="login-username" required>
-            <option value="">-- Pilih Role Praktikum --</option>
-            <optgroup label="Frontliner & Layanan">
-              <option value="teller">teller — Teller Frontliner</option>
-              <option value="tellerspv">tellerspv — Teller Supervisor</option>
-              <option value="cs">cs — Customer Service (CS)</option>
-              <option value="csspv">csspv — Customer Service Supervisor</option>
-              <option value="funding">funding — Funding &amp; Wealth Officer</option>
+            <option value="">-- Pilih Role Meja Kerja --</option>
+            <optgroup label="Frontliner & Layanan Nasabah">
+              <option value="teller">teller — Teller Frontliner (Kas & Transfer)</option>
+              <option value="tellerspv">tellerspv — Teller Supervisor (Otorisasi Kas)</option>
+              <option value="cs">cs — Customer Service (CIF, Rekening, Kartu, SDB)</option>
+              <option value="csspv">csspv — Customer Service Supervisor (Otorisasi CS)</option>
+              <option value="funding">funding — Funding &amp; Wealth Officer (Deposito, Sukuk, Wakaf)</option>
             </optgroup>
-            <optgroup label="Operasional & Kepatuhan">
-              <option value="bosm">bosm — Branch Operation &amp; Service Manager</option>
-              <option value="backoffice">backoffice — Back Office Operations</option>
-              <option value="boh">boh — Back Office Head (BOH)</option>
-              <option value="ico">ico — Internal Control Officer (ICO)</option>
-            </optgroup>
-            <optgroup label="Pembiayaan & Bisnis">
-              <option value="ao">ao — Account Officer (AO)</option>
-              <option value="analyst">analyst — Financing Analyst</option>
-              <option value="financing">financing — Financing Support &amp; Legal</option>
-              <option value="collection">collection — Collection &amp; Remedial</option>
+            <optgroup label="Pembiayaan & Bisnis Syariah">
+              <option value="ao">ao — Account Officer (Pengajuan Pembiayaan)</option>
+              <option value="analyst">analyst — Financing Analyst (Komite Pembiayaan)</option>
+              <option value="financing">financing — Financing Support &amp; Legal (Akad &amp; Pencairan)</option>
+              <option value="collection">collection — Collection &amp; Remedial (Angsuran)</option>
               <option value="bmgr">bmgr — Business Manager (BMGR)</option>
             </optgroup>
-            <optgroup label="Pimpinan & Dosen">
-              <option value="bm">bm — Branch Manager (BM)</option>
+            <optgroup label="Operasional Back Office & Kepatuhan">
+              <option value="backoffice">backoffice — Back Office Operations (Settlement &amp; Jurnal)</option>
+              <option value="boh">boh — Back Office Head (BOH)</option>
+              <option value="ico">ico — Internal Control Officer (Audit &amp; Reversal)</option>
+            </optgroup>
+            <optgroup label="Pimpinan Cabang & Pengawas Lab">
+              <option value="bosm">bosm — Branch Operation &amp; Service Manager (BOSM)</option>
+              <option value="bm">bm — Branch Manager (Pimpinan Cabang)</option>
               <option value="dosen">dosen — Dosen / Supervisor Lab</option>
             </optgroup>
           </select>
@@ -80,7 +80,7 @@
   <div id="app-shell" class="app-shell hidden no-print">
     <aside class="sidebar">
       <div class="sidebar-header" style="display:flex;align-items:center;gap:10px;">
-        <img src="logo-inbi.png" alt="Logo Kampus" style="width:32px;height:32px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'" />
+        <img src="logo-inbi.png" alt="Logo INBI" style="width:34px;height:34px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'" />
         <div>
           <h2>bankpbsinbi</h2>
           <span class="badge badge-gold">INBI-001</span>
@@ -92,15 +92,14 @@
         <div class="user-unit" id="sb-user-unit">-</div>
       </div>
       <nav class="sidebar-nav">
-        <button class="nav-item active" data-view="dashboard">📊 Dashboard Realtime</button>
-        <button class="nav-item" data-view="approvals">✅ Otorisasi <span id="badge-approvals" class="nav-badge">0</span></button>
-        <button class="nav-item" data-view="cif-accounts">👤 CIF &amp; Rekening</button>
+        <button class="nav-item active" data-view="dashboard">📊 Dashboard Meja</button>
+        <button class="nav-item" data-view="approvals">✅ Otorisasi &amp; Antrean <span id="badge-approvals" class="nav-badge">0</span></button>
+        <button class="nav-item" data-view="cif-accounts">👤 CIF &amp; Tabungan INBI</button>
         <button class="nav-item" data-view="teller-transfer">💸 Kas Teller &amp; Transfer</button>
-        <button class="nav-item" data-view="payment-qris">🧾 QRIS, Tagihan &amp; Autodebet</button>
-        <button class="nav-item" data-view="card-sdb">💳 Kartu, Buku, PIN, SDB &amp; Tiket</button>
+        <button class="nav-item" data-view="payment-qris">🧾 INBI QRIS, VA &amp; PPOB</button>
+        <button class="nav-item" data-view="card-sdb">💳 Kartu ATM, Buku, SDB &amp; Tiket</button>
         <button class="nav-item" data-view="financing">🏦 Pembiayaan &amp; Angsuran</button>
-        <button class="nav-item" data-view="wealth-ziswaf">🌐 Investasi, ZISWAF &amp; Treasury</button>
-        <button class="nav-item" data-view="gemini-ai">✨ Asisten Analis Gemini</button>
+        <button class="nav-item" data-view="wealth-ziswaf">🌐 Deposito, Sukuk &amp; ZISWAF INBI</button>
         <button class="nav-item" data-view="accounting-reports">📑 Jurnal, Neraca &amp; Cetak</button>
         <button class="nav-item" data-view="audit-trail">🛡️ Audit Trail &amp; Reversal</button>
       </nav>
@@ -112,17 +111,38 @@
     <main class="main-content">
       <header class="topbar">
         <div style="display:flex;align-items:center;gap:10px;">
-          <img src="logo-inbi.png" alt="Logo Kampus" style="width:34px;height:34px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'" />
+          <img src="logo-inbi.png" alt="Logo INBI" style="width:34px;height:34px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'" />
           <div>
-            <h1 id="page-title">Core Banking Syariah (bankpbsinbi)</h1>
-            <p id="page-subtitle" class="text-muted">Seluruh Layanan Aktif • Sinkronisasi Supabase Realtime</p>
+            <h1 id="page-title">PT BANK PBS INBI SYARIAH</h1>
+            <p id="page-subtitle" class="text-muted">Core Banking Syariah Terpadu • Cabang Utama INBI-001</p>
           </div>
         </div>
         <div class="topbar-actions">
-          <span class="status-pill status-live">● LIVE</span>
+          <span class="status-pill status-live">● REALTIME</span>
           <button id="btn-mobile-logout" class="btn btn-sm btn-danger">Keluar</button>
         </div>
       </header>
+
+      <!-- PANEL KHUSUS DOSEN: SIMULASI MEJA PEGAWAI SEKALI KLIK -->
+      <div id="dosen-switcher-bar" class="hidden" style="background:#fefce8;border-bottom:2px solid #eab308;padding:10px 16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <span style="font-size:12.5px;font-weight:800;color:#854d0e;">🎓 PANEL DEMONSTRASI DOSEN — KLIK MEJA UNTUK MEMPERAGAKAN TAMPILAN &amp; WEWENANG PEGAWAI:</span>
+          <span id="dosen-active-demo-label" style="font-size:11.5px;font-weight:700;background:#854d0e;color:#fff;padding:2px 8px;border-radius:4px;">Mode Aktif: DOSEN (Super-View)</span>
+        </div>
+        <div id="dosen-role-buttons" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+
+      <!-- PITA ESTAFET REALTIME UNTUK SEMUA MEJA -->
+      <div id="live-estafet-bar" style="background:#0f172a;color:#f8fafc;padding:10px 16px;border-bottom:2px solid #0d9488;font-size:12.5px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+          <span style="font-weight:700;color:#2dd4bf;letter-spacing:0.3px;">📡 LIVE ESTAFET ANTAR-MEJA (PANTAUAN REALTIME SELURUH DIVISI)</span>
+          <span id="estafet-clock" style="font-family:monospace;color:#94a3b8;font-size:11px;">Sinkronisasi Aktif</span>
+        </div>
+        <div id="estafet-feed" style="display:flex;flex-direction:column;gap:4px;max-height:84px;overflow-y:auto;">
+          <div style="color:#cbd5e1;">Menunggu aktivitas transaksi dari meja frontliner &amp; operasional...</div>
+        </div>
+      </div>
+
       <div id="toast-container" class="toast-container"></div>
       <div id="view-container" class="view-container"></div>
     </main>
@@ -130,13 +150,12 @@
     <nav class="mobile-bottom-nav" style="overflow-x:auto;justify-content:flex-start;gap:4px;padding:6px;">
       <button class="mob-item active" data-view="dashboard">📊<span>Home</span></button>
       <button class="mob-item" data-view="approvals">✅<span>Otorisasi</span></button>
-      <button class="mob-item" data-view="cif-accounts">👤<span>Rekening</span></button>
+      <button class="mob-item" data-view="cif-accounts">👤<span>Tabungan</span></button>
       <button class="mob-item" data-view="teller-transfer">💸<span>Kas/Trf</span></button>
       <button class="mob-item" data-view="payment-qris">🧾<span>QRIS</span></button>
       <button class="mob-item" data-view="card-sdb">💳<span>Kartu/SDB</span></button>
       <button class="mob-item" data-view="financing">🏦<span>Akad</span></button>
       <button class="mob-item" data-view="wealth-ziswaf">🌐<span>ZISWAF</span></button>
-      <button class="mob-item" data-view="gemini-ai">✨<span>Gemini</span></button>
       <button class="mob-item" data-view="accounting-reports">📑<span>Jurnal</span></button>
       <button class="mob-item" data-view="audit-trail">🛡️<span>Audit</span></button>
     </nav>
