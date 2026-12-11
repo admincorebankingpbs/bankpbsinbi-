@@ -1,13 +1,12 @@
 // ============================================================================
-// PT BANK PBS INBI SYARIAH (bankpbsinbi) - CORE BANKING SYARIAH SIMULATION
-// Sinkron 100% dengan index.html & Supabase JS v2
+// PT BANK PBS INBI SYARIAH (bankpbsinbi) - CORE BANKING SYARIAH
+// Tata Kelola Core Banking Cabang (Maker-Checker-Signer-BO + Limit Wewenang)
 // ============================================================================
 
 const SUPABASE_URL = 'https://dyauujhoxgkjyqlknezn.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_QBwV8Oc-e13nElI4MpcJ_Q_L9doXUiC';
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// --- KONFIGURASI LENGKAP 16 ROLE SESUAI DROPDOWN INDEX.HTML ---
 const ALL_VIEWS = [
   'dashboard',
   'approvals',
@@ -17,113 +16,183 @@ const ALL_VIEWS = [
   'card-sdb',
   'financing',
   'wealth-ziswaf',
-  'gemini-ai',
   'accounting-reports',
   'audit-trail'
 ];
 
+// --- TATA KELOLA & PEMBATASAN WEWENANG CORE BANKING PER JABATAN ---
 const ROLE_CONFIG = {
-  teller: {
-    label: 'Teller Frontliner (Maker)',
-    unit: 'Frontliner & Layanan Kas',
-    group: 'MAKER',
-    views: ['dashboard', 'teller-transfer', 'payment-qris', 'wealth-ziswaf', 'gemini-ai']
-  },
-  tellerspv: {
-    label: 'Teller Supervisor (Checker)',
-    unit: 'Supervisi Kas & Transfer',
-    group: 'CHECKER',
-    views: ['dashboard', 'approvals', 'teller-transfer', 'payment-qris', 'audit-trail', 'gemini-ai']
-  },
+  // 1. FRONTLINER & LAYANAN NASABAH
   cs: {
+    shortName: 'CS',
     label: 'Customer Service (Maker)',
-    unit: 'Frontliner & Layanan Nasabah',
+    unit: 'Layanan Nasabah & Pembukaan Rekening',
     group: 'MAKER',
-    views: ['dashboard', 'cif-accounts', 'card-sdb', 'wealth-ziswaf', 'gemini-ai']
+    approvalModules: ['PEMBUKAAN REKENING', 'LAYANAN CS'],
+    views: ['dashboard', 'cif-accounts', 'card-sdb'],
+    maxLimit: 0,
+    jobDesc: 'Maker Non-Tunai: Registrasi CIF/KYC, pembukaan rekening Tabungan/Giro INBI, penerbitan kartu ATM, ganti buku tabungan, sewa SDB, dan registrasi tiket komplain. Tidak berwenang menyetujui (approve) inputan sendiri maupun mengakses kas tunai.'
   },
   csspv: {
+    shortName: 'CS SPV',
     label: 'Customer Service Supervisor (Checker)',
     unit: 'Supervisi Layanan Nasabah',
     group: 'CHECKER',
-    views: ['dashboard', 'approvals', 'cif-accounts', 'card-sdb', 'audit-trail', 'gemini-ai']
+    approvalModules: ['PEMBUKAAN REKENING', 'LAYANAN CS'],
+    views: ['dashboard', 'approvals', 'cif-accounts', 'card-sdb'],
+    maxLimit: 500000000,
+    jobDesc: 'Checker Layanan Non-Tunai: Verifikasi dokumen KYC/CIF, persetujuan pembukaan rekening (APPROVE_LIVE / IHLD / REJECT), otorisasi kartu ATM/SDB, dan pengawasan SLA penyelesaian pengaduan nasabah.'
+  },
+  teller: {
+    shortName: 'Teller',
+    label: 'Teller Frontliner (Maker)',
+    unit: 'Layanan Kas & Transfer',
+    group: 'MAKER',
+    approvalModules: ['TELLER'],
+    views: ['dashboard', 'teller-transfer', 'payment-qris'],
+    maxLimit: 0,
+    jobDesc: 'Maker Transaksi Kas & Kliring: Melayani Setor Tunai, Tarik Tunai, Overbooking, BI-FAST, SKNBI, BI-RTGS, Kliring Warkat, serta pembayaran INBI QRIS, VA Pendidikan, dan PPOB. Semua transaksi wajib melalui otorisasi Teller Supervisor.'
+  },
+  tellerspv: {
+    shortName: 'Teller SPV',
+    label: 'Teller Supervisor (Checker)',
+    unit: 'Supervisi Kas & Transfer',
+    group: 'CHECKER',
+    approvalModules: ['TELLER'],
+    views: ['dashboard', 'approvals', 'teller-transfer', 'payment-qris'],
+    maxLimit: 100000000,
+    jobDesc: 'Checker Kas & Transfer: Validasi slip fisik vs inputan sistem Teller. Wewenang otorisasi kas & transfer hingga Rp 100.000.000 (di atas Rp 100 juta memerlukan persetujuan BOSM / Branch Manager).'
   },
   funding: {
+    shortName: 'Funding',
     label: 'Funding & Wealth Officer (Maker)',
-    unit: 'Penghimpunan Dana & ZISWAF',
+    unit: 'Penghimpunan Dana, Sukuk & ZISWAF INBI',
     group: 'MAKER',
-    views: ['dashboard', 'cif-accounts', 'wealth-ziswaf', 'gemini-ai']
+    approvalModules: ['PEMBUKAAN REKENING'],
+    views: ['dashboard', 'cif-accounts', 'wealth-ziswaf'],
+    maxLimit: 0,
+    jobDesc: 'Maker Dana & Wealth: Penempatan INBI Deposito Syariah, pengelolaan INBI Zakat Maal/Infaq, Wakaf Uang (CWLD INBI), pemesanan Sukuk Ritel Syariah, Reksa Dana Syariah, dan transaksi Valas (Akad Sharf).'
   },
-  bosm: {
-    label: 'Branch Operation & Service Manager',
-    unit: 'Operasional & Kepatuhan Cabang',
+
+  // 2. PEMBIAYAAN & BISNIS SYARIAH
+  ao: {
+    shortName: 'AO',
+    label: 'Account Officer (Maker)',
+    unit: 'Pembiayaan & Bisnis Syariah',
+    group: 'MAKER',
+    approvalModules: ['PEMBIAYAAN'],
+    views: ['dashboard', 'cif-accounts', 'financing'],
+    maxLimit: 0,
+    jobDesc: 'Maker Pembiayaan: Menginput permohonan INBI Griya Hasanah, Mitraguna Berkah, KUR Syariah UMKM, Musyarakah, Mudharabah, dan Cicil Emas/Rahn beserta simulasi margin & angsuran.'
+  },
+  analyst: {
+    shortName: 'Analyst',
+    label: 'Financing Analyst (Checker)',
+    unit: 'Komite & Analisis Kelayakan Pembiayaan',
     group: 'CHECKER',
-    views: ALL_VIEWS
+    approvalModules: ['PEMBIAYAAN'],
+    views: ['dashboard', 'approvals', 'financing'],
+    maxLimit: 250000000,
+    jobDesc: 'Checker Komite Pembiayaan: Analisis rasio angsuran (RPC), kelayakan usaha/agunan, serta keputusan persetujuan komite (APPROVE_LIVE / IHLD / REJECT) hingga plafon Rp 250.000.000.'
   },
-  backoffice: {
-    label: 'Back Office Operations',
-    unit: 'Operasional & Kliring',
+  financing: {
+    shortName: 'Fin. Support',
+    label: 'Financing Support & Legal (Eksekutor)',
+    unit: 'Administrasi Akad & Pencairan Pembiayaan',
     group: 'BACKOFFICE',
-    views: ['dashboard', 'approvals', 'teller-transfer', 'financing', 'accounting-reports', 'audit-trail', 'gemini-ai']
+    approvalModules: ['PEMBIAYAAN'],
+    views: ['dashboard', 'approvals', 'financing'],
+    maxLimit: Infinity,
+    jobDesc: 'Eksekutor Legal & Pencairan: Memeriksa kelengkapan dokumen akad syariah, mencetak SP3 (Surat Persetujuan Prinsip Pembiayaan), dan menyelesaikan settlement pencairan.'
+  },
+  collection: {
+    shortName: 'Collection',
+    label: 'Collection & Remedial',
+    unit: 'Monitoring & Penagihan Angsuran',
+    group: 'MAKER',
+    approvalModules: [],
+    views: ['dashboard', 'financing'],
+    maxLimit: 0,
+    jobDesc: 'Monitoring Kolektibilitas: Memantau jadwal jatuh tempo angsuran pembiayaan dan mengeksekusi pembayaran cicilan bulanan dari rekening nasabah hingga lunas.'
+  },
+  bmgr: {
+    shortName: 'BMGR',
+    label: 'Business Manager (Checker)',
+    unit: 'Manajemen Bisnis & Pembiayaan',
+    group: 'CHECKER',
+    approvalModules: ['PEMBIAYAAN', 'PEMBUKAAN REKENING'],
+    views: ['dashboard', 'approvals', 'cif-accounts', 'financing', 'wealth-ziswaf'],
+    maxLimit: 500000000,
+    jobDesc: 'Checker Bisnis Cabang: Mengawasi pencapaian target DPK & Pembiayaan, serta otorisasi komite pembiayaan hingga plafon Rp 500.000.000.'
+  },
+
+  // 3. OPERASIONAL BACK OFFICE & KEPATUHAN INTERNAL
+  backoffice: {
+    shortName: 'Back Office',
+    label: 'Back Office Operations (Settlement)',
+    unit: 'Operasional Kliring & Pembukuan',
+    group: 'BACKOFFICE',
+    approvalModules: ['ALL'],
+    views: ['dashboard', 'approvals', 'accounting-reports'],
+    maxLimit: Infinity,
+    jobDesc: 'Settlement & Pembukuan: Menyelesaikan transaksi berstatus LIVE (COMPLETE_BO), kliring/RTGS akhir hari, dan memastikan keseimbangan jurnal Debit = Kredit.'
   },
   boh: {
+    shortName: 'BOH',
     label: 'Back Office Head (BOH)',
     unit: 'Kepala Operasional Back Office',
     group: 'BACKOFFICE',
-    views: ALL_VIEWS
+    approvalModules: ['ALL'],
+    views: ['dashboard', 'approvals', 'accounting-reports', 'audit-trail'],
+    maxLimit: Infinity,
+    jobDesc: 'Supervisi Back Office: Validasi proses tutup buku harian (End of Day), otorisasi settlement lintas unit, dan pemeriksaan neraca saldo cabang.'
   },
   ico: {
-    label: 'Internal Control Officer (ICO)',
-    unit: 'Kepatuhan & Audit Internal',
-    group: 'CHECKER',
-    views: ['dashboard', 'approvals', 'accounting-reports', 'audit-trail', 'gemini-ai']
+    shortName: 'ICO (Audit)',
+    label: 'Internal Control Officer (Audit)',
+    unit: 'Kepatuhan & Pengendalian Internal',
+    group: 'AUDITOR',
+    approvalModules: [],
+    views: ['dashboard', 'accounting-reports', 'audit-trail'],
+    maxLimit: Infinity,
+    jobDesc: 'Audit & Kontrol Independen: Mengaudit seluruh aktivitas petugas, memeriksa jurnal akuntansi, dan melakukan Reversal transaksi salah input. Tidak berwenang menginput atau meng-approve transaksi harian.'
   },
-  ao: {
-    label: 'Account Officer (Maker)',
-    unit: 'Pembiayaan & Bisnis',
-    group: 'MAKER',
-    views: ['dashboard', 'cif-accounts', 'financing', 'gemini-ai']
-  },
-  analyst: {
-    label: 'Financing Analyst',
-    unit: 'Analisis Kelayakan Pembiayaan',
-    group: 'CHECKER',
-    views: ['dashboard', 'approvals', 'cif-accounts', 'financing', 'gemini-ai']
-  },
-  financing: {
-    label: 'Financing Support & Legal',
-    unit: 'Administrasi Akad & Legal',
-    group: 'BACKOFFICE',
-    views: ['dashboard', 'approvals', 'financing', 'accounting-reports', 'gemini-ai']
-  },
-  collection: {
-    label: 'Collection & Remedial',
-    unit: 'Penagihan & Restrukturisasi',
-    group: 'MAKER',
-    views: ['dashboard', 'financing', 'gemini-ai']
-  },
-  bmgr: {
-    label: 'Business Manager (BMGR)',
-    unit: 'Manajemen Bisnis & Pembiayaan',
-    group: 'CHECKER',
-    views: ALL_VIEWS
+
+  // 4. PIMPINAN CABANG & PENGAWAS LAB
+  bosm: {
+    shortName: 'BOSM',
+    label: 'Branch Operation & Service Manager (BOSM)',
+    unit: 'Pimpinan Operasional Cabang INBI-001',
+    group: 'SUPERVISOR_ALL',
+    approvalModules: ['ALL'],
+    views: ALL_VIEWS,
+    maxLimit: 1000000000,
+    jobDesc: 'Pimpinan Operasional Cabang: Mengawasi seluruh layanan Frontliner (CS/Teller) & Back Office, serta memberikan override otorisasi transaksi nominal besar di atas limit Supervisor.'
   },
   bm: {
-    label: 'Branch Manager (BM)',
-    unit: 'Pimpinan Cabang INBI-001',
-    group: 'CHECKER',
-    views: ALL_VIEWS
+    shortName: 'Branch Mgr',
+    label: 'Branch Manager (Pimpinan Cabang)',
+    unit: 'Kepala Cabang PT BANK PBS INBI SYARIAH',
+    group: 'SUPERVISOR_ALL',
+    approvalModules: ['ALL'],
+    views: ALL_VIEWS,
+    maxLimit: Infinity,
+    jobDesc: 'Pimpinan Tertinggi Cabang: Memiliki akses penuh seluruh modul operasional, pembiayaan, neraca, audit, dan wewenang otorisasi tanpa batas limit.'
   },
   dosen: {
+    shortName: 'Dosen (All)',
     label: 'Dosen / Supervisor Lab',
-    unit: 'Evaluasi Praktikum Perbankan Syariah',
-    group: 'CHECKER',
-    views: ALL_VIEWS
+    unit: 'Pengawas & Evaluasi Praktikum Perbankan Syariah',
+    group: 'SUPERVISOR_ALL',
+    approvalModules: ['ALL'],
+    views: ALL_VIEWS,
+    maxLimit: Infinity,
+    jobDesc: 'Super-Control & Demonstrasi Lab: Memiliki wewenang penuh atas seluruh modul, otorisasi semua divisi, dan dapat beralih tampilan ke meja pegawai mana pun untuk peragaan sebelum praktikum.'
   }
 };
 
 // --- STATE APLIKASI ---
-const STORAGE_KEY = 'bankpbsinbi_session_v3';
-const GEMINI_KEY_STORAGE = 'bankpbsinbi_gemini_api_key';
+const STORAGE_KEY = 'bankpbsinbi_session_v6';
 
 let state = {
   emp: null,
@@ -147,6 +216,28 @@ let state = {
 // --- HELPER DOM & FORMATTING ---
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+// Mengambil role aktif (jika dosen sedang memperagakan meja pegawai, ambil role meja tersebut)
+function getEffectiveRoleKey() {
+  if (!state.emp) return 'cs';
+  if (state.emp.role === 'dosen' && state.emp.simulated_role) {
+    return state.emp.simulated_role;
+  }
+  return state.emp.role;
+}
+
+function getEffectiveMeta() {
+  const key = getEffectiveRoleKey();
+  return ROLE_CONFIG[key] || ROLE_CONFIG.cs;
+}
+
+function isDosenBase() {
+  return state.emp && state.emp.role === 'dosen';
+}
+
+function isSimulatingOtherDesk() {
+  return isDosenBase() && Boolean(state.emp.simulated_role) && state.emp.simulated_role !== 'dosen';
+}
 
 function formatIDR(val) {
   const num = Number(val) || 0;
@@ -186,6 +277,17 @@ function formatDateTimeWIB(isoStr) {
   }) + ' WIB';
 }
 
+function formatTimeOnlyWIB(isoStr) {
+  const d = isoStr ? new Date(isoStr) : new Date();
+  if (isNaN(d.getTime())) return '--:--';
+  return d.toLocaleTimeString('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+}
+
 function escapeHTML(str) {
   if (str === null || str === undefined) return '';
   return String(str)
@@ -196,7 +298,7 @@ function escapeHTML(str) {
     .replace(/'/g, '&#39;');
 }
 
-function generateRefNo(prefix = 'TRX') {
+function generateRefNo(prefix = 'INBI') {
   const now = new Date();
   const ymd = now.toISOString().slice(2, 10).replace(/-/g, '');
   const rand = Math.floor(100000 + Math.random() * 900000);
@@ -228,6 +330,52 @@ function getStatusBadge(status) {
   };
   const style = map[s] || 'background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;';
   return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;${style}">${escapeHTML(s)}</span>`;
+}
+
+// --- PENENTU MEJA TUJUAN BERIKUTNYA (ESTAFET WORKFLOW & LIMIT BSI) ---
+function getNextStepGuidance(moduleName, status, amount = 0) {
+  const mod = (moduleName || '').toUpperCase();
+  const st = (status || 'INAU').toUpperCase();
+  const amt = Number(amount) || 0;
+
+  if (st === 'REJECTED') return 'Ditolak oleh Supervisor (Proses Dihentikan)';
+  if (st === 'COMPLETED') return 'Tuntas di Back Office (Sudah Masuk Neraca Cabang)';
+  if (st === 'IHLD') return 'Ditahan (Hold) — Perlu Perbaikan Data oleh Maker';
+
+  if (st === 'INAU') {
+    if (mod.includes('REKENING') || mod.includes('CS')) return 'Menunggu Otorisasi CS Supervisor (csspv)';
+    if (mod.includes('TELLER')) {
+      return amt > 100000000
+        ? 'Nominal > Rp 100 Jt: Wajib Otorisasi BOSM / Branch Manager'
+        : 'Menunggu Otorisasi Teller Supervisor (tellerspv)';
+    }
+    if (mod.includes('PEMBIAYAAN')) {
+      return amt > 250000000
+        ? 'Plafon > Rp 250 Jt: Wajib Komite BMGR / Branch Manager'
+        : 'Menunggu Persetujuan Financing Analyst (analyst)';
+    }
+    return 'Menunggu Otorisasi Supervisor Divisi';
+  }
+
+  if (st === 'LIVE') {
+    if (mod.includes('PEMBIAYAAN')) return 'Komite Setuju! Lanjut Settlement Akad di Financing Support / BO';
+    if (mod.includes('REKENING')) return 'Rekening Aktif! Nasabah Siap Setor Tunai di Meja Teller';
+    return 'Sudah LIVE! Lanjut Settlement di Meja Back Office (COMPLETE_BO)';
+  }
+
+  return 'Proses Operasional';
+}
+
+function isApprovalRelevantToEffectiveRole(app) {
+  if (!state.emp) return false;
+  const effMeta = getEffectiveMeta();
+  if (effMeta.group === 'SUPERVISOR_ALL' || effMeta.group === 'BACKOFFICE') {
+    return true;
+  }
+  const allowedMods = effMeta.approvalModules || [];
+  if (allowedMods.includes('ALL')) return true;
+  const mod = (app.module_name || '').toUpperCase();
+  return allowedMods.some((prefix) => mod.includes(prefix));
 }
 
 // --- NOTIFIKASI TOAST ---
@@ -281,12 +429,14 @@ function getActiveKelasLabel() {
 // --- AUDIT LOG HELPER ---
 async function writeAuditLog(action, moduleName, refId, details) {
   if (!state.emp) return;
+  const effKey = getEffectiveRoleKey();
+  const roleTag = isSimulatingOtherDesk() ? `dosen [demo:${effKey}]` : state.emp.role;
   try {
     await supabase.from('audit_log').insert([{
       kelas: state.emp.kelas,
       nama_petugas: state.emp.nama_petugas,
       username: state.emp.username,
-      role: state.emp.role,
+      role: roleTag,
       action,
       module: moduleName,
       ref_id: refId || '-',
@@ -398,7 +548,7 @@ async function handleLogin(e) {
   }
 
   if (kelasRaw !== 'ALL' && kelasRaw.length !== 4) {
-    showLoginError('Kode Kelas harus 4 digit awal NIM (contoh: 2425 atau 2526) atau ketik ALL untuk Dosen.');
+    showLoginError('Kode Kelas harus 4 digit awal NIM (contoh: 2425) atau ketik ALL untuk Dosen.');
     return;
   }
 
@@ -411,7 +561,6 @@ async function handleLogin(e) {
   try {
     let profile = null;
 
-    // 1. Coba panggil RPC rpc_get_employee_profile
     const { data: rpcData, error: rpcError } = await supabase.rpc('rpc_get_employee_profile', {
       p_username: username,
       p_password: password
@@ -420,7 +569,6 @@ async function handleLogin(e) {
     if (!rpcError && rpcData) {
       profile = Array.isArray(rpcData) ? rpcData[0] : rpcData;
     } else {
-      // 2. Fallback query langsung ke tabel employees
       const { data: empRow, error: empErr } = await supabase
         .from('employees')
         .select('*')
@@ -433,7 +581,6 @@ async function handleLogin(e) {
         }
         profile = empRow;
       } else if (password === 'inbi1234') {
-        // 3. Fallback sandi praktikum bersama jika role baru belum ada di tabel employees
         profile = { username, role: username };
       } else {
         throw new Error('Kata sandi salah atau role tidak ditemukan. Gunakan sandi: inbi1234');
@@ -441,21 +588,15 @@ async function handleLogin(e) {
     }
 
     const roleKey = (profile?.role || username).toLowerCase();
-    const roleMeta = ROLE_CONFIG[roleKey] || {
-      label: profile?.role_name || roleKey.toUpperCase(),
-      unit: profile?.unit || 'Cabang INBI-001',
-      group: 'MAKER',
-      views: ALL_VIEWS
-    };
+    const roleMeta = ROLE_CONFIG[roleKey] || ROLE_CONFIG.cs;
 
     const sessionEmp = {
       id: profile?.id || username,
       username,
       role: roleKey,
+      simulated_role: roleKey === 'dosen' ? 'dosen' : null,
       role_label: roleMeta.label,
       unit: profile?.unit || roleMeta.unit,
-      group: roleMeta.group,
-      allowed_views: roleMeta.views,
       kelas: kelasRaw,
       nama_petugas: petugas,
       login_at: new Date().toISOString()
@@ -466,7 +607,7 @@ async function handleLogin(e) {
 
     await writeAuditLog('LOGIN', 'AUTH', username, `Login berhasil sebagai ${roleMeta.label} (${kelasRaw})`);
     enterAppShell();
-    showToast(`Selamat bertugas, ${petugas} (${roleMeta.label}) - ${getActiveKelasLabel()}`, 'success');
+    showToast(`Selamat bertugas, ${petugas} (${roleMeta.label})`, 'success');
   } catch (err) {
     showLoginError(err.message || 'Gagal melakukan autentikasi ke server.');
   } finally {
@@ -495,12 +636,116 @@ function handleLogout() {
   showToast('Anda telah keluar dari sistem Core Banking.', 'info');
 }
 
-// --- INISIALISASI SHELL & NAVIGASI ---
+// --- PANEL KHUSUS DOSEN: GANTI TAMPILAN MEJA SEKALI KLIK ---
+function renderDosenSwitcherBar() {
+  const bar = $('#dosen-switcher-bar');
+  const btnWrap = $('#dosen-role-buttons');
+  const activeLbl = $('#dosen-active-demo-label');
+  if (!bar || !btnWrap) return;
+
+  if (!isDosenBase()) {
+    bar.classList.add('hidden');
+    bar.style.display = 'none';
+    return;
+  }
+
+  bar.classList.remove('hidden');
+  bar.style.display = 'block';
+
+  const currentSim = getEffectiveRoleKey();
+  const currentMeta = getEffectiveMeta();
+  if (activeLbl) {
+    activeLbl.textContent = currentSim === 'dosen'
+      ? 'Mode Aktif: DOSEN (Super-View Semua Divisi)'
+      : `Mode Peragaan: ${currentMeta.label}`;
+  }
+
+  const orderedRoles = [
+    'dosen', 'cs', 'csspv', 'teller', 'tellerspv', 'funding',
+    'ao', 'analyst', 'financing', 'collection', 'bmgr',
+    'backoffice', 'boh', 'ico', 'bosm', 'bm'
+  ];
+
+  btnWrap.innerHTML = orderedRoles.map((rKey) => {
+    const meta = ROLE_CONFIG[rKey];
+    const isActive = currentSim === rKey;
+    const bg = isActive ? '#0f766e' : (rKey === 'dosen' ? '#854d0e' : '#ffffff');
+    const color = isActive || rKey === 'dosen' ? '#ffffff' : '#1e293b';
+    const border = isActive ? '2px solid #0f766e' : '1px solid #cbd5e1';
+
+    return `
+      <button type="button" class="btn-dosen-switch" data-role="${rKey}"
+        style="padding:4px 9px;border-radius:5px;font-size:11.5px;font-weight:700;cursor:pointer;background:${bg};color:${color};border:${border};">
+        ${rKey === 'dosen' ? '★ Mode Dosen (All)' : escapeHTML(meta.shortName)}
+      </button>
+    `;
+  }).join('');
+
+  $$('.btn-dosen-switch', btnWrap).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetRole = btn.getAttribute('data-role');
+      switchDosenSimulatedRole(targetRole);
+    });
+  });
+}
+
+function switchDosenSimulatedRole(targetRole) {
+  if (!isDosenBase()) return;
+  state.emp.simulated_role = targetRole;
+  saveSession(state.emp);
+
+  const meta = getEffectiveMeta();
+  applyRoleWorkspaceUI();
+  checkIncomingJobs(true);
+
+  // Jika view aktif saat ini tidak ada di menu meja yang diperagakan, arahkan ke dashboard meja tsb
+  const targetView = meta.views.includes(state.activeView) ? state.activeView : 'dashboard';
+  navigateTo(targetView);
+
+  showToast(
+    targetRole === 'dosen'
+      ? 'Kembali ke Mode Dosen (Super-View Penuh).'
+      : `Tampilan berubah menjadi meja: ${meta.label}`,
+    'info'
+  );
+}
+
+// --- MENERAPKAN TAMPILAN & BATASAN MENU SESUAI JABATAN AKTIF ---
+function applyRoleWorkspaceUI() {
+  const emp = state.emp;
+  if (!emp) return;
+  const effMeta = getEffectiveMeta();
+
+  if ($('#sb-user-name')) {
+    $('#sb-user-name').textContent = `${emp.nama_petugas} (${emp.kelas})`;
+  }
+  if ($('#sb-user-role')) {
+    $('#sb-user-role').textContent = isSimulatingOtherDesk()
+      ? `[DEMO] ${effMeta.label}`
+      : effMeta.label;
+  }
+  if ($('#sb-user-unit')) {
+    $('#sb-user-unit').textContent = `${effMeta.unit} • ${getActiveKelasLabel()}`;
+  }
+
+  // Filter menu navigasi persis mengikuti job masing-masing meja
+  $$('[data-view]').forEach((navEl) => {
+    const viewName = navEl.getAttribute('data-view');
+    if (effMeta.views.includes(viewName)) {
+      navEl.style.display = '';
+    } else {
+      navEl.style.display = 'none';
+    }
+  });
+
+  renderDosenSwitcherBar();
+}
+
+// --- INISIALISASI SHELL ---
 function enterAppShell() {
   const loginScreen = $('#login-screen');
   const appShell = $('#app-shell');
 
-  // Penting: Hapus class .hidden dari style.css agar app-shell tampil!
   if (loginScreen) {
     loginScreen.classList.add('hidden');
     loginScreen.style.display = 'none';
@@ -510,28 +755,7 @@ function enterAppShell() {
     appShell.style.display = '';
   }
 
-  const emp = state.emp;
-  if (!emp) return;
-
-  if ($('#sb-user-name')) {
-    $('#sb-user-name').textContent = `${emp.nama_petugas} (${emp.kelas})`;
-  }
-  if ($('#sb-user-role')) {
-    $('#sb-user-role').textContent = emp.role_label;
-  }
-  if ($('#sb-user-unit')) {
-    $('#sb-user-unit').textContent = `${emp.unit} • ${getActiveKelasLabel()}`;
-  }
-
-  $$('[data-view]').forEach((navEl) => {
-    const viewName = navEl.getAttribute('data-view');
-    if (emp.kelas === 'ALL' || emp.role === 'dosen' || emp.allowed_views.includes(viewName)) {
-      navEl.style.display = '';
-    } else {
-      navEl.style.display = 'none';
-    }
-  });
-
+  applyRoleWorkspaceUI();
   setupRealtimeApprovals();
   checkIncomingJobs(true);
   navigateTo(state.activeView || 'dashboard');
@@ -539,8 +763,9 @@ function enterAppShell() {
 
 function navigateTo(viewName) {
   if (!state.emp) return;
-  if (state.emp.kelas !== 'ALL' && state.emp.role !== 'dosen' && !state.emp.allowed_views.includes(viewName)) {
-    showToast('Jabatan Anda tidak memiliki akses ke modul ini.', 'warning');
+  const effMeta = getEffectiveMeta();
+  if (!effMeta.views.includes(viewName)) {
+    showToast(`Akses Dibatasi: Modul ini di luar wewenang meja ${effMeta.label}.`, 'warning');
     viewName = 'dashboard';
   }
 
@@ -557,6 +782,42 @@ function navigateTo(viewName) {
   renderCurrentView();
 }
 
+// --- PITA ESTAFET REALTIME UNTUK SELURUH MEJA ---
+function updateLiveEstafetBar(approvalsList) {
+  const feedEl = $('#estafet-feed');
+  const clockEl = $('#estafet-clock');
+  if (!feedEl) return;
+
+  if (clockEl) {
+    clockEl.textContent = `Update: ${formatTimeOnlyWIB(new Date().toISOString())} WIB`;
+  }
+
+  const latest = (approvalsList || []).slice(0, 4);
+  if (latest.length === 0) {
+    feedEl.innerHTML = `<div style="color:#94a3b8;">Belum ada pergerakan berkas di ${escapeHTML(getActiveKelasLabel())}. Input pertama dari CS/Teller/AO akan langsung tampil di sini.</div>`;
+    return;
+  }
+
+  feedEl.innerHTML = latest.map((item) => {
+    const st = (item.status || 'INAU').toUpperCase();
+    const nextStep = getNextStepGuidance(item.module_name, st, item.amount);
+    const maker = item.maker_name || item.nama_petugas || 'Petugas';
+    const checkerInfo = item.checker_name ? ` (Oleh: ${item.checker_name})` : '';
+    const icon = st === 'COMPLETED' ? '🏁' : (st === 'LIVE' ? '✅' : (st === 'REJECTED' ? '❌' : '🔔'));
+
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,0.06);padding:4px 8px;border-radius:4px;flex-wrap:wrap;">
+        <span>
+          ${icon} <strong style="color:#5eead4;">[${formatTimeOnlyWIB(item.updated_at || item.created_at)}]</strong>
+          <strong>${escapeHTML(maker)}</strong> &bull; ${escapeHTML(item.description || item.module_name)}
+          ${getStatusBadge(st)}
+        </span>
+        <span style="color:#fde68a;font-size:11.5px;font-weight:600;">➔ ${escapeHTML(nextStep)}${escapeHTML(checkerInfo)}</span>
+      </div>
+    `;
+  }).join('');
+}
+
 // --- REALTIME APPROVAL NOTIFICATIONS & POLLING ---
 function setupRealtimeApprovals() {
   if (state.realtimeChannel) {
@@ -564,7 +825,7 @@ function setupRealtimeApprovals() {
   }
 
   state.realtimeChannel = supabase
-    .channel('bankpbsinbi-realtime-jobs')
+    .channel('bankpbsinbi-realtime-estafet')
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'approvals' },
@@ -582,11 +843,12 @@ function setupRealtimeApprovals() {
     .subscribe();
 
   if (state.pollingTimer) clearInterval(state.pollingTimer);
-  state.pollingTimer = setInterval(() => checkIncomingJobs(false), 15000);
+  state.pollingTimer = setInterval(() => checkIncomingJobs(false), 10000);
 }
 
 async function checkIncomingJobs(isInitial = false) {
   if (!state.emp) return;
+  const effMeta = getEffectiveMeta();
   try {
     let query = supabase.from('approvals').select('*').order('created_at', { ascending: false });
     query = applyKelasFilter(query);
@@ -597,25 +859,27 @@ async function checkIncomingJobs(isInitial = false) {
     const rows = data || [];
     state.cache.approvals = rows;
 
-    let actionable = [];
-    if (state.emp.group === 'CHECKER' || state.emp.kelas === 'ALL') {
-      actionable = rows.filter((r) => ['INAU', 'IHLD'].includes((r.status || '').toUpperCase()));
-    } else if (state.emp.group === 'BACKOFFICE') {
-      actionable = rows.filter((r) => (r.status || '').toUpperCase() === 'LIVE');
-    } else {
-      actionable = rows.filter((r) => ['INAU', 'IHLD'].includes((r.status || '').toUpperCase()));
-    }
+    updateLiveEstafetBar(rows);
+
+    const myQueue = rows.filter((r) => {
+      const st = (r.status || '').toUpperCase();
+      if (!isApprovalRelevantToEffectiveRole(r)) return false;
+      if (effMeta.group === 'BACKOFFICE') return st === 'LIVE';
+      if (effMeta.group === 'CHECKER') return ['INAU', 'IHLD'].includes(st);
+      if (effMeta.group === 'SUPERVISOR_ALL') return ['INAU', 'IHLD', 'LIVE'].includes(st);
+      return false;
+    });
 
     const badge = $('#badge-approvals');
     if (badge) {
-      badge.textContent = actionable.length;
-      badge.style.display = actionable.length > 0 ? 'inline-block' : 'none';
+      badge.textContent = myQueue.length;
+      badge.style.display = myQueue.length > 0 ? 'inline-block' : 'none';
     }
 
-    if (!isInitial && actionable.length > state.lastPendingCount && state.emp.group !== 'MAKER') {
-      showToast(`Notifikasi Antrean Baru: ${actionable.length} tugas menunggu tindakan Anda.`, 'warning');
+    if (!isInitial && myQueue.length > state.lastPendingCount && myQueue.length > 0) {
+      showToast(`Estafet Masuk ke Meja Anda: ${myQueue.length} berkas menunggu otorisasi!`, 'warning');
     }
-    state.lastPendingCount = actionable.length;
+    state.lastPendingCount = myQueue.length;
   } catch (err) {
     console.warn('checkIncomingJobs error:', err.message);
   }
@@ -644,6 +908,8 @@ async function fetchClassData() {
   state.cache.complaints = compRes.data || [];
   state.cache.journals = jrnRes.data || [];
   state.cache.audits = audRes.data || [];
+
+  updateLiveEstafetBar(state.cache.approvals);
 }
 
 // --- ROUTER RENDER VIEW UTAMA ---
@@ -653,7 +919,7 @@ async function renderCurrentView() {
 
   container.innerHTML = `
     <div style="padding:40px;text-align:center;color:#64748b;">
-      <div style="font-weight:600;font-size:15px;">Memuat data Core Banking (${escapeHTML(getActiveKelasLabel())})...</div>
+      <div style="font-weight:600;font-size:15px;">Memuat layar kerja PT BANK PBS INBI SYARIAH (${escapeHTML(getActiveKelasLabel())})...</div>
     </div>
   `;
 
@@ -688,9 +954,6 @@ async function renderCurrentView() {
     case 'wealth-ziswaf':
       renderWealthZiswaf(container);
       break;
-    case 'gemini-ai':
-      renderGeminiAI(container);
-      break;
     case 'accounting-reports':
       renderAccountingReports(container);
       break;
@@ -703,10 +966,11 @@ async function renderCurrentView() {
 }
 
 // ============================================================================
-// MODUL 1: DASHBOARD EKSEKUTIF & OPERASIONAL
+// MODUL 1: DASHBOARD MEJA & RINGKASAN TATA KELOLA CORE BANKING
 // ============================================================================
 function renderDashboard(container) {
   const { accounts, financing, approvals, transactions } = state.cache;
+  const effMeta = getEffectiveMeta();
 
   const liveAccounts = accounts.filter((a) => ['LIVE', 'COMPLETED'].includes((a.status || 'LIVE').toUpperCase()));
   const totalDPK_IDR = liveAccounts
@@ -722,11 +986,22 @@ function renderDashboard(container) {
 
   const pendingJobs = approvals.filter((a) => ['INAU', 'IHLD', 'LIVE'].includes((a.status || '').toUpperCase())).length;
   const recentTrx = transactions.slice(0, 20);
+  const limitLabel = effMeta.maxLimit === Infinity
+    ? 'Tanpa Batas Limit (Full Authority)'
+    : (effMeta.maxLimit > 0 ? `Limit Otorisasi: s.d. ${formatIDR(effMeta.maxLimit)}` : 'Wewenang Input (Maker Only — Wajib Approval Supervisor)');
 
   container.innerHTML = `
+    <div style="background:#f0fdfa;border:1px solid #99f6e4;border-left:4px solid #0d9488;padding:14px 16px;border-radius:8px;margin-bottom:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:12px;font-weight:800;color:#0f766e;">TATA KELOLA MEJA: ${escapeHTML(effMeta.label.toUpperCase())}</span>
+        <span style="font-size:11.5px;font-weight:700;background:#0f766e;color:#fff;padding:2px 8px;border-radius:4px;">${escapeHTML(limitLabel)}</span>
+      </div>
+      <div style="font-size:13px;color:#1e293b;margin-top:6px;">${escapeHTML(effMeta.jobDesc)}</div>
+    </div>
+
     <div class="module-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
       <div>
-        <h2 style="margin:0;color:#0f172a;font-size:20px;">Dashboard Core Banking Syariah</h2>
+        <h2 style="margin:0;color:#0f172a;font-size:20px;">Dashboard Core Banking — PT BANK PBS INBI SYARIAH</h2>
         <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Lingkup Data: <strong>${escapeHTML(getActiveKelasLabel())}</strong> • Petugas: <strong>${escapeHTML(state.emp.nama_petugas)}</strong></p>
       </div>
       <button id="btn-refresh-dash" class="btn btn-secondary" style="padding:8px 14px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:600;">Segarkan Data</button>
@@ -736,39 +1011,39 @@ function renderDashboard(container) {
       <div class="kpi-card" style="background:#fff;padding:18px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #0d9488;">
         <div style="font-size:12px;color:#64748b;font-weight:600;">TOTAL DPK RUPIAH (IDR)</div>
         <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:6px;">${formatIDR(totalDPK_IDR)}</div>
-        <div style="font-size:11px;color:#0d9488;margin-top:4px;">${liveAccounts.filter((a) => (a.currency || 'IDR') === 'IDR').length} Rekening Aktif</div>
+        <div style="font-size:11px;color:#0d9488;margin-top:4px;">${liveAccounts.filter((a) => (a.currency || 'IDR') === 'IDR').length} Rekening Aktif INBI</div>
       </div>
       <div class="kpi-card" style="background:#fff;padding:18px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #0284c7;">
         <div style="font-size:12px;color:#64748b;font-weight:600;">TOTAL DPK VALAS (USD)</div>
         <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:6px;">${formatUSD(totalDPK_USD)}</div>
-        <div style="font-size:11px;color:#0284c7;margin-top:4px;">${liveAccounts.filter((a) => a.currency === 'USD').length} Rekening Valas</div>
+        <div style="font-size:11px;color:#0284c7;margin-top:4px;">${liveAccounts.filter((a) => a.currency === 'USD').length} Rekening Valas INBI</div>
       </div>
       <div class="kpi-card" style="background:#fff;padding:18px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #d97706;">
-        <div style="font-size:12px;color:#64748b;font-weight:600;">PEMBIAYAAN LIVE</div>
+        <div style="font-size:12px;color:#64748b;font-weight:600;">PEMBIAYAAN INBI LIVE</div>
         <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:6px;">${formatIDR(liveFinancing)}</div>
-        <div style="font-size:11px;color:#d97706;margin-top:4px;">Portofolio Cair (${getActiveKelasLabel()})</div>
+        <div style="font-size:11px;color:#d97706;margin-top:4px;">Portofolio Akad Syariah</div>
       </div>
       <div class="kpi-card" style="background:#fff;padding:18px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #dc2626;">
-        <div style="font-size:12px;color:#64748b;font-weight:600;">ANTREAN JOB & OTORISASI</div>
-        <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:6px;">${pendingJobs} Tugas</div>
-        <div style="font-size:11px;color:#dc2626;margin-top:4px;">Status INAU / IHLD / LIVE</div>
+        <div style="font-size:12px;color:#64748b;font-weight:600;">ESTAFET BERKAS AKTIF</div>
+        <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:6px;">${pendingJobs} Berkas</div>
+        <div style="font-size:11px;color:#dc2626;margin-top:4px;">Dalam Proses Otorisasi / BO</div>
       </div>
     </div>
 
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
-      <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">20 Transaksi Terakhir (${escapeHTML(getActiveKelasLabel())})</h3>
+      <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">20 Transaksi Terakhir Cabang (${escapeHTML(getActiveKelasLabel())})</h3>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
             <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;">
               <th style="padding:10px;">Waktu</th>
               <th style="padding:10px;">No. Referensi</th>
-              <th style="padding:10px;">Jenis</th>
+              <th style="padding:10px;">Jenis Layanan</th>
               <th style="padding:10px;">Rekening</th>
               <th style="padding:10px;">Nominal</th>
               <th style="padding:10px;">Status</th>
               <th style="padding:10px;">Petugas</th>
-              <th style="padding:10px;">Aksi</th>
+              <th style="padding:10px;">Resi</th>
             </tr>
           </thead>
           <tbody>
@@ -802,15 +1077,17 @@ function renderDashboard(container) {
 }
 
 // ============================================================================
-// MODUL 2: ANTREAN OTORISASI MAKER - CHECKER - BACK OFFICE
+// MODUL 2: OTORISASI BERJENJANG & LIMIT KEWENANGAN (TATA KELOLA BSI)
 // ============================================================================
 function renderApprovals(container) {
   const { approvals } = state.cache;
+  const effMeta = getEffectiveMeta();
+  const isPureDosen = isDosenBase() && !isSimulatingOtherDesk();
 
   container.innerHTML = `
     <div style="margin-bottom:20px;">
-      <h2 style="margin:0;color:#0f172a;font-size:20px;">Otorisasi Transaksi & Antrean Back Office</h2>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Alur Kerja: <strong>Maker (INAU) &rarr; Checker/Supervisor (APPROVE_LIVE / IHLD / REJECT) &rarr; Back Office (COMPLETE_BO)</strong></p>
+      <h2 style="margin:0;color:#0f172a;font-size:20px;">Otorisasi Berkas & Settlement Back Office</h2>
+      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Tata Kelola Four-Eyes Principle: <strong>Maker (INAU) &rarr; Checker Sesuai Limit Wewenang (APPROVE_LIVE / IHLD / REJECT) &rarr; Back Office (COMPLETE_BO)</strong></p>
     </div>
 
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
@@ -818,42 +1095,61 @@ function renderApprovals(container) {
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
             <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;">
-              <th style="padding:10px;">Waktu Input</th>
-              <th style="padding:10px;">Ref / Modul</th>
-              <th style="padding:10px;">Keterangan</th>
+              <th style="padding:10px;">Waktu</th>
+              <th style="padding:10px;">Ref / Divisi</th>
+              <th style="padding:10px;">Uraian Transaksi</th>
               <th style="padding:10px;">Nominal</th>
-              <th style="padding:10px;">Maker (Angkatan)</th>
-              <th style="padding:10px;">Status</th>
-              <th style="padding:10px;">Tindakan Otorisasi</th>
+              <th style="padding:10px;">Maker</th>
+              <th style="padding:10px;">Status & Jalur Estafet</th>
+              <th style="padding:10px;">Tindakan Wewenang Anda</th>
             </tr>
           </thead>
           <tbody>
             ${approvals.length === 0 ? `<tr><td colspan="7" style="padding:20px;text-align:center;color:#94a3b8;">Antrean otorisasi kosong.</td></tr>` : approvals.map((app) => {
               const st = (app.status || 'INAU').toUpperCase();
-              const canCheck = (state.emp.group === 'CHECKER' || state.emp.kelas === 'ALL') && ['INAU', 'IHLD'].includes(st);
-              const canBO = (state.emp.group === 'BACKOFFICE' || state.emp.kelas === 'ALL') && st === 'LIVE';
+              const amt = Number(app.amount) || 0;
+              const relevant = isApprovalRelevantToEffectiveRole(app);
+
+              // Aturan Tata Kelola: Tidak boleh approve input sendiri (kecuali dosen saat demo/pengawasan)
+              const isSelfMaker = !isPureDosen && (app.maker_name || '').toLowerCase() === (state.emp.nama_petugas || '').toLowerCase();
+
+              // Pengecekan limit kewenangan jabatan (Dual Control / Escalation ke BOSM/BM)
+              const withinLimit = amt <= (effMeta.maxLimit ?? Infinity);
+
+              const canCheck = relevant && !isSelfMaker && withinLimit && ['CHECKER', 'SUPERVISOR_ALL'].includes(effMeta.group) && ['INAU', 'IHLD'].includes(st);
+              const canBO = relevant && ['BACKOFFICE', 'SUPERVISOR_ALL'].includes(effMeta.group) && st === 'LIVE';
+
+              let statusReason = app.checker_name ? `Diproses: ${escapeHTML(app.checker_name)}` : 'Wewenang Divisi Lain';
+              if (isSelfMaker && ['INAU', 'IHLD'].includes(st)) {
+                statusReason = 'Dilarang approve input sendiri (Four-Eyes Principle)';
+              } else if (relevant && !withinLimit && ['INAU', 'IHLD'].includes(st)) {
+                statusReason = `Melebihi Limit (${formatIDR(effMeta.maxLimit)}) ➔ Eskalasi ke BOSM / BM`;
+              }
 
               return `
                 <tr style="border-bottom:1px solid #f1f5f9;">
                   <td style="padding:10px;white-space:nowrap;">${formatDateTimeWIB(app.created_at)}</td>
                   <td style="padding:10px;">
                     <div style="font-family:monospace;font-weight:700;">${escapeHTML(app.ref_no || app.record_id)}</div>
-                    <div style="font-size:11px;color:#64748b;">${escapeHTML(app.module_name || app.trx_type || '-')}</div>
+                    <div style="font-size:11px;color:#0f766e;font-weight:600;">${escapeHTML(app.module_name || '-')}</div>
                   </td>
                   <td style="padding:10px;">${escapeHTML(app.description || '-')}</td>
-                  <td style="padding:10px;font-weight:600;">${formatIDR(app.amount)}</td>
-                  <td style="padding:10px;">${escapeHTML(app.maker_name || app.nama_petugas || '-')} <span style="font-size:11px;color:#64748b;">(${escapeHTML(app.kelas || '-')})</span></td>
-                  <td style="padding:10px;">${getStatusBadge(st)}</td>
+                  <td style="padding:10px;font-weight:600;">${formatIDR(amt)}</td>
+                  <td style="padding:10px;">${escapeHTML(app.maker_name || app.nama_petugas || '-')}</td>
+                  <td style="padding:10px;">
+                    ${getStatusBadge(st)}
+                    <div style="font-size:11px;color:#64748b;margin-top:3px;">${escapeHTML(getNextStepGuidance(app.module_name, st, amt))}</div>
+                  </td>
                   <td style="padding:10px;white-space:nowrap;">
                     ${canCheck ? `
                       <button class="btn-app-act" data-id="${escapeHTML(app.id)}" data-act="APPROVE_LIVE" style="padding:4px 8px;background:#16a34a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;margin-right:4px;">APPROVE LIVE</button>
-                      <button class="btn-app-act" data-id="${escapeHTML(app.id)}" data-act="IHLD" style="padding:4px 8px;background:#d97706;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;margin-right:4px;">HOLD (IHLD)</button>
+                      <button class="btn-app-act" data-id="${escapeHTML(app.id)}" data-act="IHLD" style="padding:4px 8px;background:#d97706;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;margin-right:4px;">HOLD</button>
                       <button class="btn-app-act" data-id="${escapeHTML(app.id)}" data-act="REJECT" style="padding:4px 8px;background:#dc2626;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;">REJECT</button>
                     ` : ''}
                     ${canBO ? `
                       <button class="btn-app-act" data-id="${escapeHTML(app.id)}" data-act="COMPLETE_BO" style="padding:4px 10px;background:#1d4ed8;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;">COMPLETE BACK OFFICE</button>
                     ` : ''}
-                    ${!canCheck && !canBO ? `<span style="font-size:11px;color:#64748b;">${escapeHTML(app.checker_name ? `Diproses: ${app.checker_name}` : 'Menunggu Wewenang Sesuai')}</span>` : ''}
+                    ${!canCheck && !canBO ? `<span style="font-size:11px;color:#64748b;">${statusReason}</span>` : ''}
                   </td>
                 </tr>
               `;
@@ -884,19 +1180,20 @@ async function processApprovalAction(approvalId, actionType) {
     COMPLETE_BO: 'COMPLETED'
   };
   const nextStatus = newStatusMap[actionType] || 'LIVE';
+  const effKey = getEffectiveRoleKey();
 
   try {
     const { error: rpcError } = await supabase.rpc('rpc_process_approval', {
       p_approval_id: approval.id,
       p_action: actionType,
-      p_checker_username: state.emp.username,
+      p_checker_username: effKey,
       p_checker_name: state.emp.nama_petugas
     });
 
     if (rpcError) {
       await supabase.from('approvals').update({
         status: nextStatus,
-        checker_username: state.emp.username,
+        checker_username: effKey,
         checker_name: state.emp.nama_petugas,
         updated_at: new Date().toISOString()
       }).eq('id', approval.id);
@@ -910,7 +1207,7 @@ async function processApprovalAction(approvalId, actionType) {
           approved_by: state.emp.nama_petugas
         };
         if (targetTable === 'financing') {
-          updatePayload.checker_username = state.emp.username;
+          updatePayload.checker_username = effKey;
         }
         await supabase.from(targetTable).update(updatePayload).eq('id', targetId);
       }
@@ -945,7 +1242,7 @@ async function applyApprovedTransactionBalance(approval) {
     await postJournalEntry({
       refNo: trx.ref_no,
       description: `Setor Tunai ke Rek ${srcAcc.account_number}`,
-      debitAccount: '10101 - Kas Teller Rupiah/Valas',
+      debitAccount: '10101 - Kas Teller Rupiah/Valas INBI',
       creditAccount: `20101 - Simpanan ${srcAcc.akad} (${srcAcc.account_number})`,
       amount: amt,
       currency: trx.currency || 'IDR'
@@ -957,7 +1254,7 @@ async function applyApprovedTransactionBalance(approval) {
       refNo: trx.ref_no,
       description: `Tarik Tunai dari Rek ${srcAcc.account_number}`,
       debitAccount: `20101 - Simpanan ${srcAcc.akad} (${srcAcc.account_number})`,
-      creditAccount: '10101 - Kas Teller Rupiah/Valas',
+      creditAccount: '10101 - Kas Teller Rupiah/Valas INBI',
       amount: amt,
       currency: trx.currency || 'IDR'
     });
@@ -997,20 +1294,23 @@ async function applyApprovedFinancingDisbursement(approval) {
 }
 
 // ============================================================================
-// MODUL 3: CIF & REKENING NASABAH (WADIAH / MUDHARABAH) + REKENING KORAN
+// MODUL 3: CIF & PRODUK TABUNGAN / DEPOSITO / GIRO PT BANK PBS INBI SYARIAH
 // ============================================================================
 function renderCifAccounts(container) {
   const { customers, accounts } = state.cache;
+  const effMeta = getEffectiveMeta();
+  const canInput = ['MAKER', 'SUPERVISOR_ALL'].includes(effMeta.group);
 
   container.innerHTML = `
     <div style="margin-bottom:20px;">
-      <h2 style="margin:0;color:#0f172a;font-size:20px;">Customer Information File (CIF) & Pembukaan Rekening</h2>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Registrasi CIF baru, pembukaan rekening Akad Wadiah / Mudharabah, dan cetak Rekening Koran.</p>
+      <h2 style="margin:0;color:#0f172a;font-size:20px;">CIF & Pembukaan Rekening PT BANK PBS INBI SYARIAH</h2>
+      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Layanan lengkap penghimpunan dana syariah INBI (Easy Wadiah, Easy Mudharabah, Tabungan Haji, Bisnis, Valas & Giro).</p>
     </div>
 
+    ${canInput ? `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:24px;">
       <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
-        <h3 style="margin:0 0 14px;font-size:16px;color:#0f766e;">1. Registrasi CIF Nasabah Baru</h3>
+        <h3 style="margin:0 0 14px;font-size:16px;color:#0f766e;">1. Registrasi CIF Nasabah Baru (KYC / CDD)</h3>
         <form id="form-new-cif" style="display:flex;flex-direction:column;gap:10px;">
           <div>
             <label style="font-size:12px;font-weight:600;">Nama Lengkap Nasabah (Sesuai KTP)</label>
@@ -1018,7 +1318,7 @@ function renderCifAccounts(container) {
           </div>
           <div>
             <label style="font-size:12px;font-weight:600;">NIK (16 Digit)</label>
-            <input type="text" id="cif-nik" required maxlength="16" placeholder="3276010101990001" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
+            <input type="text" id="cif-nik" required maxlength="16" placeholder="3671010101990001" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
           </div>
           <div>
             <label style="font-size:12px;font-weight:600;">No. Handphone</label>
@@ -1026,14 +1326,14 @@ function renderCifAccounts(container) {
           </div>
           <div>
             <label style="font-size:12px;font-weight:600;">Alamat Domisili</label>
-            <input type="text" id="cif-address" required placeholder="Jl. Margonda Raya No. 10, Depok" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
+            <input type="text" id="cif-address" required placeholder="Jl. KH. Hasyim Ashari, Pinang, Tangerang" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
           </div>
           <button type="submit" style="margin-top:6px;padding:10px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Simpan CIF Nasabah</button>
         </form>
       </div>
 
       <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
-        <h3 style="margin:0 0 14px;font-size:16px;color:#0369a1;">2. Pembukaan Rekening Syariah</h3>
+        <h3 style="margin:0 0 14px;font-size:16px;color:#0369a1;">2. Pembukaan Rekening Produk INBI Syariah</h3>
         <form id="form-new-account" style="display:flex;flex-direction:column;gap:10px;">
           <div>
             <label style="font-size:12px;font-weight:600;">Pilih CIF Nasabah</label>
@@ -1043,12 +1343,16 @@ function renderCifAccounts(container) {
             </select>
           </div>
           <div>
-            <label style="font-size:12px;font-weight:600;">Produk & Akad Syariah</label>
+            <label style="font-size:12px;font-weight:600;">Produk Simpanan & Akad Syariah INBI</label>
             <select id="acc-akad" required style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
-              <option value="Wadiah Yad Dhamanah">Tabungan Easy Wadiah (Wadiah Yad Dhamanah)</option>
-              <option value="Mudharabah Mutlaqah">Tabungan Mudharabah (Mudharabah Mutlaqah - Nisbah 30:70)</option>
-              <option value="Deposito Mudharabah">Deposito Syariah (Mudharabah - Nisbah 45:55)</option>
-              <option value="Giro Wadiah">Giro Syariah (Wadiah Yad Dhamanah)</option>
+              <option value="INBI Tabungan Easy Wadiah (Wadiah Yad Dhamanah)">INBI Tabungan Easy Wadiah (Akad Wadiah Yad Dhamanah)</option>
+              <option value="INBI Tabungan Easy Mudharabah (Nisbah 30:70)">INBI Tabungan Easy Mudharabah (Akad Mudharabah Mutlaqah)</option>
+              <option value="INBI Tabungan Haji Mabrur (Wadiah)">INBI Tabungan Haji Mabrur (Setoran Porsi Haji)</option>
+              <option value="INBI Tabungan Bisnis Syariah (Mudharabah)">INBI Tabungan Bisnis & UMKM (Mudharabah)</option>
+              <option value="INBI Tabungan Junior / Pelajar (Wadiah)">INBI Tabungan Junior & Mahasiswa (Wadiah)</option>
+              <option value="INBI Tabungan Valas USD (Wadiah)">INBI Tabungan Valas USD (Wadiah Yad Dhamanah)</option>
+              <option value="INBI Deposito Syariah (Mudharabah 45:55)">INBI Deposito Berjangka Syariah (Mudharabah)</option>
+              <option value="INBI Giro Syariah (Wadiah Yad Dhamanah)">INBI Giro Korporasi & Institusi (Wadiah)</option>
             </select>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -1064,13 +1368,18 @@ function renderCifAccounts(container) {
               <input type="number" id="acc-deposit" required min="0" value="500000" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
             </div>
           </div>
-          <button type="submit" style="margin-top:6px;padding:10px;background:#0369a1;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Buka Rekening (Kirim INAU)</button>
+          <button type="submit" style="margin-top:6px;padding:10px;background:#0369a1;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Buka Rekening (Kirim INAU ke CS Supervisor)</button>
         </form>
       </div>
     </div>
+    ` : `
+    <div style="background:#fffbeb;border:1px solid #fde68a;padding:12px 16px;border-radius:8px;margin-bottom:20px;font-size:13px;color:#92400e;">
+      Mode View & Verifikasi: Anda masuk pada meja <strong>${escapeHTML(effMeta.label)}</strong>. Pembukaan CIF/rekening baru diinput oleh meja Customer Service (CS).
+    </div>
+    `}
 
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
-      <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">Daftar Rekening Nasabah (${escapeHTML(getActiveKelasLabel())})</h3>
+      <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">Daftar Rekening Nasabah INBI Syariah (${escapeHTML(getActiveKelasLabel())})</h3>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
@@ -1078,7 +1387,7 @@ function renderCifAccounts(container) {
               <th style="padding:10px;">No. Rekening</th>
               <th style="padding:10px;">CIF</th>
               <th style="padding:10px;">Nama Nasabah</th>
-              <th style="padding:10px;">Akad</th>
+              <th style="padding:10px;">Produk & Akad</th>
               <th style="padding:10px;">Saldo</th>
               <th style="padding:10px;">Status</th>
               <th style="padding:10px;">Petugas</th>
@@ -1176,7 +1485,7 @@ function renderCifAccounts(container) {
       module_name: 'PEMBUKAAN REKENING',
       target_table: 'accounts',
       record_id: accData?.id || accNo,
-      description: `Buka Rekening ${akad} (${currency}) a.n ${customer.full_name}`,
+      description: `Buka Rek. ${akad} (${currency}) a.n ${customer.full_name}`,
       amount: initialDeposit,
       status: 'INAU',
       created_at: new Date().toISOString()
@@ -1186,7 +1495,7 @@ function renderCifAccounts(container) {
       await postJournalEntry({
         refNo: accNo,
         description: `Setoran Awal Pembukaan Rekening ${accNo} (${customer.full_name})`,
-        debitAccount: '10101 - Kas Teller',
+        debitAccount: '10101 - Kas Teller INBI',
         creditAccount: `20101 - Simpanan ${akad} (${accNo})`,
         amount: initialDeposit,
         currency
@@ -1194,7 +1503,7 @@ function renderCifAccounts(container) {
     }
 
     await writeAuditLog('OPEN_ACCOUNT', 'CIF_ACCOUNTS', accNo, `Pembukaan rekening ${akad} a.n ${customer.full_name} (INAU)`);
-    showToast(`Rekening ${accNo} berhasil diajukan (Status: INAU - Menunggu Otorisasi Supervisor).`, 'success');
+    showToast(`Rekening ${accNo} berhasil diajukan (INAU) ➔ Estafet dikirim ke CS Supervisor!`, 'success');
     await checkIncomingJobs(true);
     renderCurrentView();
   });
@@ -1213,21 +1522,24 @@ function renderCifAccounts(container) {
 // ============================================================================
 function renderTellerTransfer(container) {
   const { accounts, transactions } = state.cache;
+  const effMeta = getEffectiveMeta();
+  const canInput = ['MAKER', 'SUPERVISOR_ALL'].includes(effMeta.group);
 
   container.innerHTML = `
     <div style="margin-bottom:20px;">
-      <h2 style="margin:0;color:#0f172a;font-size:20px;">Layanan Teller & Transfer Antarbank</h2>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Setor Tunai, Tarik Tunai, Overbooking Internal, BI-FAST, SKNBI, RTGS, dan Kliring.</p>
+      <h2 style="margin:0;color:#0f172a;font-size:20px;">Layanan Kas Teller & Transfer Antarbank INBI Syariah</h2>
+      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Setor Tunai, Tarik Tunai, Overbooking Sesama INBI Syariah, BI-FAST, SKNBI, BI-RTGS, dan Kliring.</p>
     </div>
 
+    ${canInput ? `
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:24px;">
       <form id="form-teller-trx" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
         <div>
-          <label style="font-size:12px;font-weight:600;">Jenis Transaksi</label>
+          <label style="font-size:12px;font-weight:600;">Jenis Transaksi Teller</label>
           <select id="trx-type" required style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
             <option value="SETOR_TUNAI">Setor Tunai (Cash Deposit)</option>
             <option value="TARIK_TUNAI">Tarik Tunai (Cash Withdrawal)</option>
-            <option value="OVERBOOKING">Overbooking / Pemindahbukuan Internal</option>
+            <option value="OVERBOOKING">Overbooking / Pemindahbukuan Sesama INBI</option>
             <option value="BI_FAST">Transfer BI-FAST (Biaya Rp 2.500)</option>
             <option value="SKN">Transfer SKNBI (Biaya Rp 2.900)</option>
             <option value="RTGS">Transfer BI-RTGS (Min Rp 100 Juta)</option>
@@ -1254,10 +1566,11 @@ function renderTellerTransfer(container) {
           <input type="text" id="trx-note" required placeholder="Contoh: Setoran tunai tabungan / Pembayaran invoice" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
         </div>
         <div style="grid-column:1/-1;">
-          <button type="submit" style="padding:10px 20px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Eksekusi Transaksi (Kirim ke Checker INAU)</button>
+          <button type="submit" style="padding:10px 20px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Eksekusi Transaksi (Kirim INAU ke Teller Supervisor)</button>
         </div>
       </form>
     </div>
+    ` : ''}
 
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
       <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">Riwayat Transaksi Teller & Transfer</h3>
@@ -1372,7 +1685,8 @@ function renderTellerTransfer(container) {
     }
 
     await writeAuditLog('CREATE_TRX', 'TELLER_TRANSFER', refNo, `${trxType} sebesar ${formatIDR(amount)} pada rek ${accNo}`);
-    showToast(`Transaksi ${refNo} berhasil diinput (Status: INAU - Menunggu Otorisasi Supervisor).`, 'success');
+    const nextDest = amount > 100000000 ? 'BOSM / Branch Manager (Limit > Rp 100 Jt)' : 'Teller Supervisor';
+    showToast(`Transaksi ${refNo} berhasil diinput (INAU) ➔ Estafet dikirim ke ${nextDest}!`, 'success');
     await checkIncomingJobs(true);
     renderCurrentView();
   });
@@ -1386,26 +1700,26 @@ function renderTellerTransfer(container) {
 }
 
 // ============================================================================
-// MODUL 5: PEMBAYARAN QRIS, PPOB, VA PENDIDIKAN & AUTODEBET
+// MODUL 5: INBI QRIS, PPOB, VA PENDIDIKAN & AUTODEBET
 // ============================================================================
 function renderPaymentQris(container) {
   const { accounts, payments } = state.cache;
 
   container.innerHTML = `
     <div style="margin-bottom:20px;">
-      <h2 style="margin:0;color:#0f172a;font-size:20px;">E-Channel: QRIS, PPOB, Virtual Account & Autodebet</h2>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Simulasi pembayaran digital syariah, tagihan pendidikan INBI, zakat/infaq QRIS, dan autodebet rutin.</p>
+      <h2 style="margin:0;color:#0f172a;font-size:20px;">E-Channel: INBI QRIS, PPOB, Virtual Account & Autodebet</h2>
+      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Layanan pembayaran digital PT BANK PBS INBI SYARIAH, tagihan UKT/SPP Institut Binamadani Indonesia, dan autodebet.</p>
     </div>
 
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:24px;">
       <form id="form-payment-qris" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
         <div>
-          <label style="font-size:12px;font-weight:600;">Kanal Pembayaran</label>
+          <label style="font-size:12px;font-weight:600;">Kanal Pembayaran INBI</label>
           <select id="pay-channel" required style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
-            <option value="QRIS_MERCHANT">QRIS Merchant Syariah</option>
-            <option value="VA_PENDIDIKAN">Virtual Account UKT / SPP Institut Binamadani Indonesia</option>
-            <option value="PPOB_PLN_PDAM">PPOB (PLN / PDAM / Telkom)</option>
-            <option value="AUTODEBET">Instruksi Autodebet Rutin</option>
+            <option value="INBI_QRIS_MERCHANT">INBI QRIS Merchant Syariah</option>
+            <option value="INBI_VA_PENDIDIKAN">Virtual Account UKT / SPP Institut Binamadani Indonesia</option>
+            <option value="INBI_PPOB_UTILITAS">INBI PPOB (PLN / PDAM / Telkom / BPJS)</option>
+            <option value="INBI_AUTODEBET">Instruksi Autodebet Rutin INBI</option>
           </select>
         </div>
         <div>
@@ -1416,7 +1730,7 @@ function renderPaymentQris(container) {
           </select>
         </div>
         <div>
-          <label style="font-size:12px;font-weight:600;">ID Pelanggan / Nomor VA / NMID QRIS</label>
+          <label style="font-size:12px;font-weight:600;">ID Pelanggan / Nomor VA / NMID INBI QRIS</label>
           <input type="text" id="pay-biller-id" required placeholder="Contoh: 88901242504011" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
         </div>
         <div>
@@ -1424,13 +1738,13 @@ function renderPaymentQris(container) {
           <input type="number" id="pay-amount" required min="1000" placeholder="250000" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
         </div>
         <div style="grid-column:1/-1;">
-          <button type="submit" style="padding:10px 20px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Proses Pembayaran Digital</button>
+          <button type="submit" style="padding:10px 20px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Proses Pembayaran Digital INBI</button>
         </div>
       </form>
     </div>
 
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
-      <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">Riwayat Pembayaran QRIS & E-Channel</h3>
+      <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">Riwayat Pembayaran INBI QRIS & E-Channel</h3>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
@@ -1501,7 +1815,7 @@ function renderPaymentQris(container) {
       refNo,
       description: `Pembayaran ${channel} (${billerId}) dari Rek ${accNo}`,
       debitAccount: `20101 - Simpanan Nasabah (${accNo})`,
-      creditAccount: '20301 - Titipan Settlement QRIS / VA / PPOB',
+      creditAccount: '20301 - Titipan Settlement INBI QRIS / VA / PPOB',
       amount
     });
 
@@ -1512,15 +1826,15 @@ function renderPaymentQris(container) {
 }
 
 // ============================================================================
-// MODUL 6: MANAJEMEN KARTU ATM, GANTI BUKU, SDB & PENGADUAN NASABAH
+// MODUL 6: KARTU ATM INBI, BUKU TABUNGAN, SDB & PENGADUAN NASABAH
 // ============================================================================
 function renderCardSdb(container) {
   const { accounts, complaints } = state.cache;
 
   container.innerHTML = `
     <div style="margin-bottom:20px;">
-      <h2 style="margin:0;color:#0f172a;font-size:20px;">Layanan Kartu ATM, Buku Tabungan, Safe Deposit Box (SDB) & Pengaduan</h2>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Penerbitan kartu debit GPN/Visa Syariah, penggantian buku tabungan, sewa SDB, dan penanganan tiket komplain.</p>
+      <h2 style="margin:0;color:#0f172a;font-size:20px;">Layanan Kartu ATM INBI, Buku Tabungan, SDB & Pengaduan</h2>
+      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Penerbitan kartu debit GPN/Visa INBI Syariah, ganti buku tabungan, sewa Safe Deposit Box (SDB), dan tiket komplain.</p>
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:24px;">
@@ -1535,17 +1849,18 @@ function renderCardSdb(container) {
             </select>
           </div>
           <div>
-            <label style="font-size:12px;font-weight:600;">Jenis Layanan</label>
+            <label style="font-size:12px;font-weight:600;">Jenis Layanan CS</label>
             <select id="cs-service-type" required style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
-              <option value="PENERBITAN_KARTU_ATM">Penerbitan / Penggantian Kartu ATM Debit Syariah (Biaya Rp 15.000)</option>
+              <option value="KARTU_ATM_INBI_SILVER">Penerbitan Kartu Debit INBI GPN Silver (Biaya Rp 15.000)</option>
+              <option value="KARTU_ATM_INBI_GOLD">Penerbitan Kartu Debit INBI Visa Gold (Biaya Rp 25.000)</option>
               <option value="GANTI_BUKU_TABUNGAN">Penggantian Buku Tabungan Penuh / Rusak (Gratis)</option>
-              <option value="SEWA_SDB_SMALL">Sewa Safe Deposit Box (SDB) Tipe Small - Rp 400.000/thn</option>
-              <option value="SEWA_SDB_LARGE">Sewa Safe Deposit Box (SDB) Tipe Large - Rp 750.000/thn</option>
+              <option value="SEWA_SDB_INBI_SMALL">Sewa Safe Deposit Box (SDB) INBI Small - Rp 400.000/thn</option>
+              <option value="SEWA_SDB_INBI_LARGE">Sewa Safe Deposit Box (SDB) INBI Large - Rp 750.000/thn</option>
             </select>
           </div>
           <div>
             <label style="font-size:12px;font-weight:600;">Nomor Kartu / Nomor Box SDB</label>
-            <input type="text" id="cs-serial" required placeholder="Contoh: 6032-8812-0041-9910 atau SDB-A12" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
+            <input type="text" id="cs-serial" required placeholder="Contoh: 6032-8812-0041-9910 atau SDB-INBI-01" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
           </div>
           <button type="submit" style="margin-top:6px;padding:10px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Proses Layanan CS</button>
         </form>
@@ -1561,9 +1876,9 @@ function renderCardSdb(container) {
           <div>
             <label style="font-size:12px;font-weight:600;">Kategori Keluhan</label>
             <select id="comp-category" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
-              <option value="KARTU_TERTELAN">Kartu ATM Tertelan / Terblokir</option>
-              <option value="GAGAL_QRIS_TRANSFER">Transaksi QRIS / BI-FAST Terdebet Gagal</option>
-              <option value="MOBILE_BANKING">Kendala Aktivasi Mobile Banking Syariah</option>
+              <option value="KARTU_ATM_INBI">Kartu ATM INBI Tertelan / Terblokir</option>
+              <option value="GAGAL_INBI_QRIS">Transaksi INBI QRIS / BI-FAST Terdebet Gagal</option>
+              <option value="INBI_MOBILE">Kendala Aktivasi Aplikasi INBI Mobile Syariah</option>
               <option value="LAINNYA">Keluhan Layanan Lainnya</option>
             </select>
           </div>
@@ -1616,10 +1931,11 @@ function renderCardSdb(container) {
     const serial = $('#cs-serial').value.trim();
 
     const feeMap = {
-      PENERBITAN_KARTU_ATM: 15000,
+      KARTU_ATM_INBI_SILVER: 15000,
+      KARTU_ATM_INBI_GOLD: 25000,
       GANTI_BUKU_TABUNGAN: 0,
-      SEWA_SDB_SMALL: 400000,
-      SEWA_SDB_LARGE: 750000
+      SEWA_SDB_INBI_SMALL: 400000,
+      SEWA_SDB_INBI_LARGE: 750000
     };
     const fee = feeMap[svcType] || 0;
     const refNo = generateRefNo('SVC');
@@ -1632,7 +1948,7 @@ function renderCardSdb(container) {
           refNo,
           description: `Biaya Administrasi ${svcType} (${serial}) Rek ${accNo}`,
           debitAccount: `20101 - Simpanan Nasabah (${accNo})`,
-          creditAccount: '40201 - Pendapatan Administrasi & Jasa Layanan (Ujrah)',
+          creditAccount: '40201 - Pendapatan Jasa Layanan & Ujrah INBI',
           amount: fee
         });
       }
@@ -1682,19 +1998,22 @@ function renderCardSdb(container) {
 }
 
 // ============================================================================
-// MODUL 7: PEMBIAYAAN SYARIAH (MURABAHAH, MUDHARABAH, MUSYARAKAH, IJARAH, RAHN)
+// MODUL 7: PEMBIAYAAN PT BANK PBS INBI SYARIAH (GRIYA, MITRAGUNA, KUR, RAHN)
 // ============================================================================
 function renderFinancing(container) {
   const { accounts, financing } = state.cache;
+  const effKey = getEffectiveRoleKey();
+  const canCreate = ['ao', 'bmgr', 'bm', 'bosm', 'dosen'].includes(effKey);
 
   container.innerHTML = `
     <div style="margin-bottom:20px;">
-      <h2 style="margin:0;color:#0f172a;font-size:20px;">Pembiayaan Syariah & Pencairan Akad</h2>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Simulasi pengajuan pembiayaan syariah (Margin/Ekspektasi Imbal Hasil 8% p.a.), cetak SP3/Akad, dan pembayaran angsuran.</p>
+      <h2 style="margin:0;color:#0f172a;font-size:20px;">Pembiayaan PT BANK PBS INBI SYARIAH & Pencairan Akad</h2>
+      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Produk pembiayaan INBI Syariah (Margin/Ekspektasi Imbal Hasil 8% p.a.), cetak SP3/Akad, dan pembayaran angsuran.</p>
     </div>
 
+    ${canCreate ? `
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:24px;">
-      <h3 style="margin:0 0 14px;font-size:16px;color:#0f766e;">Pengajuan Fasilitas Pembiayaan Baru</h3>
+      <h3 style="margin:0 0 14px;font-size:16px;color:#0f766e;">Pengajuan Fasilitas Pembiayaan Baru (Meja AO)</h3>
       <form id="form-new-financing" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
         <div>
           <label style="font-size:12px;font-weight:600;">Rekening Pencairan Nasabah</label>
@@ -1704,13 +2023,14 @@ function renderFinancing(container) {
           </select>
         </div>
         <div>
-          <label style="font-size:12px;font-weight:600;">Skema Akad Syariah</label>
+          <label style="font-size:12px;font-weight:600;">Produk & Skema Akad Syariah INBI</label>
           <select id="fin-akad" required style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
-            <option value="Murabahah">Murabahah (Jual Beli - Margin 8%/thn)</option>
-            <option value="Mudharabah">Mudharabah (Bagi Hasil 100% Modal Bank)</option>
-            <option value="Musyarakah">Musyarakah (Kemitraan Modal Bersama)</option>
-            <option value="Ijarah">Ijarah / IMBT (Sewa Jasa & Manfaat)</option>
-            <option value="Rahn">Rahn / Gadai Emas Syariah</option>
+            <option value="INBI Griya Hasanah (Murabahah)">INBI Griya Hasanah — KPR Syariah (Murabahah)</option>
+            <option value="INBI Mitraguna Berkah (Murabahah / Multijasa)">INBI Mitraguna Berkah — Pembiayaan Pegawai (Murabahah)</option>
+            <option value="INBI KUR Syariah UMKM (Murabahah / Ijarah)">INBI KUR Syariah — Modal Usaha UMKM</option>
+            <option value="INBI Modal Kerja Kemitraan (Musyarakah)">INBI Pembiayaan Modal Kerja (Musyarakah)</option>
+            <option value="INBI Investasi Produktif (Mudharabah)">INBI Pembiayaan Investasi (Mudharabah)</option>
+            <option value="INBI Cicil Emas & Gadai Rahn">INBI Cicil Emas & Gadai Syariah (Rahn)</option>
           </select>
         </div>
         <div>
@@ -1723,25 +2043,26 @@ function renderFinancing(container) {
         </div>
         <div style="grid-column:1/-1;">
           <label style="font-size:12px;font-weight:600;">Tujuan Penggunaan / Objek Akad & Agunan</label>
-          <input type="text" id="fin-purpose" required placeholder="Contoh: Pembelian Mesin Produksi UMKM / Kepemilikan Rumah Syariah" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
+          <input type="text" id="fin-purpose" required placeholder="Contoh: Pembelian Rumah Tinggal / Modal Usaha Toko Sembako" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
         </div>
         <div style="grid-column:1/-1;">
-          <button type="submit" style="padding:10px 20px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Ajukan Pembiayaan (Status INAU)</button>
+          <button type="submit" style="padding:10px 20px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Ajukan Pembiayaan (Kirim INAU ke Komite Pembiayaan)</button>
         </div>
       </form>
     </div>
+    ` : ''}
 
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
-      <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">Portofolio Pembiayaan Syariah (${escapeHTML(getActiveKelasLabel())})</h3>
+      <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">Portofolio Pembiayaan INBI Syariah (${escapeHTML(getActiveKelasLabel())})</h3>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
             <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;">
               <th style="padding:10px;">No. Akad</th>
               <th style="padding:10px;">Nasabah</th>
-              <th style="padding:10px;">Akad</th>
+              <th style="padding:10px;">Produk & Akad</th>
               <th style="padding:10px;">Pokok</th>
-              <th style="padding:10px;">Total Kewajiban (+8%/th)</th>
+              <th style="padding:10px;">Total Kewajiban</th>
               <th style="padding:10px;">Angsuran/Bln</th>
               <th style="padding:10px;">Status</th>
               <th style="padding:10px;">Aksi</th>
@@ -1825,7 +2146,8 @@ function renderFinancing(container) {
     }]);
 
     await writeAuditLog('CREATE_FINANCING', 'FINANCING', contractNo, `Pengajuan ${akad} Rp ${formatNumber(principal)} a.n ${acc.customer_name}`);
-    showToast(`Pengajuan pembiayaan ${contractNo} berhasil dikirim (Status: INAU - Menunggu Komite/Supervisor).`, 'success');
+    const nextCommittee = principal > 250000000 ? 'BMGR / Branch Manager' : 'Financing Analyst';
+    showToast(`Pengajuan ${contractNo} berhasil dikirim (INAU) ➔ Estafet masuk ke ${nextCommittee}!`, 'success');
     await checkIncomingJobs(true);
     renderCurrentView();
   });
@@ -1879,28 +2201,28 @@ function renderFinancing(container) {
 }
 
 // ============================================================================
-// MODUL 8: WEALTH MANAGEMENT, ZISWAF / CWLD, SUKUK & TREASURY
+// MODUL 8: WEALTH MANAGEMENT, ZAKAT & WAKAF INBI (CWLD), SUKUK & TREASURY
 // ============================================================================
 function renderWealthZiswaf(container) {
   const { accounts } = state.cache;
 
   container.innerHTML = `
     <div style="margin-bottom:20px;">
-      <h2 style="margin:0;color:#0f172a;font-size:20px;">Wealth Management, ZISWAF / CWLD, Sukuk & Treasury Syariah</h2>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Penghimpunan Zakat, Infaq, Sedekah, Cash Waqf Linked Deposit (CWLD), Sukuk Ritel, dan layanan Prioritas.</p>
+      <h2 style="margin:0;color:#0f172a;font-size:20px;">Wealth Management, Zakat & Wakaf INBI (CWLD), Sukuk & Treasury</h2>
+      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Layanan sosial & investasi syariah milik PT BANK PBS INBI SYARIAH (INBI Zakat, INBI Wakaf Uang/CWLD, INBI Sukuk Ritel, dan Sharf Valas).</p>
     </div>
 
     <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
       <form id="form-wealth-ziswaf" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
         <div>
-          <label style="font-size:12px;font-weight:600;">Produk / Instrumen Syariah</label>
+          <label style="font-size:12px;font-weight:600;">Produk Sosial / Investasi INBI Syariah</label>
           <select id="wz-product" required style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
-            <option value="ZAKAT_MAAL">Zakat Maal / Penghasilan (Laznas Mitra)</option>
-            <option value="INFAQ_SEDEKAH">Infaq & Sedekah Produktif</option>
-            <option value="CWLD_WAKAF">Cash Waqf Linked Deposit (CWLD / Wakaf Uang)</option>
-            <option value="SUKUK_RITEL">Pemesanan Sukuk Negara Ritel (SR / ST)</option>
-            <option value="REKSADANA_SYARIAH">Reksa Dana Pasar Uang Syariah</option>
-            <option value="TREASURY_FX">Treasury / Transaksi Spot Valas Syariah (Sharf)</option>
+            <option value="INBI_ZAKAT_MAAL">INBI Zakat Maal & Zakat Penghasilan (Baitul Maal INBI)</option>
+            <option value="INBI_INFAQ_SEDEKAH">INBI Infaq & Sedekah Pendidikan / Dakwah</option>
+            <option value="INBI_WAKAF_CWLD">INBI Wakaf Uang & Cash Waqf Linked Deposit (CWLD INBI)</option>
+            <option value="INBI_SUKUK_RITEL">Pemesanan Sukuk Ritel Syariah via INBI</option>
+            <option value="INBI_REKSADANA_SYARIAH">INBI Reksa Dana Pasar Uang Syariah</option>
+            <option value="INBI_TREASURY_SHARF">INBI Treasury / Transaksi Valas Syariah (Akad Sharf)</option>
           </select>
         </div>
         <div>
@@ -1911,15 +2233,15 @@ function renderWealthZiswaf(container) {
           </select>
         </div>
         <div>
-          <label style="font-size:12px;font-weight:600;">Nominal Penempatan / Donasi (IDR)</label>
+          <label style="font-size:12px;font-weight:600;">Nominal Penempatan / Zakat / Wakaf (IDR)</label>
           <input type="number" id="wz-amount" required min="10000" value="1000000" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
         </div>
         <div>
-          <label style="font-size:12px;font-weight:600;">Ikrar / Keterangan Nazhir / Seri Sukuk</label>
-          <input type="text" id="wz-note" required placeholder="Contoh: Wakaf Uang Abadi / SR-021" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
+          <label style="font-size:12px;font-weight:600;">Ikrar Wakaf / Peruntukan Zakat / Seri Sukuk</label>
+          <input type="text" id="wz-note" required placeholder="Contoh: Wakaf Produktif Kampus INBI / Zakat Fitrah & Maal" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-top:4px;">
         </div>
         <div style="grid-column:1/-1;">
-          <button type="submit" style="padding:10px 20px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Eksekusi Transaksi Wealth / ZISWAF</button>
+          <button type="submit" style="padding:10px 20px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Eksekusi Transaksi Wealth / Zakat / Wakaf INBI</button>
         </div>
       </form>
     </div>
@@ -1961,9 +2283,9 @@ function renderWealthZiswaf(container) {
       refNo,
       description: `Transaksi ${product} (${note}) dari Rek ${accNo}`,
       debitAccount: `20101 - Simpanan Nasabah (${accNo})`,
-      creditAccount: product.includes('ZAKAT') || product.includes('INFAQ') || product.includes('CWLD')
-        ? '20401 - Dana Kebajikan & ZISWAF / Wakaf'
-        : '20501 - Titipan Investasi Sukuk / Reksa Dana Syariah',
+      creditAccount: product.includes('ZAKAT') || product.includes('INFAQ') || product.includes('WAKAF')
+        ? '20401 - Dana Kebajikan, Zakat & Wakaf INBI Syariah'
+        : '20501 - Titipan Investasi Sukuk & Reksa Dana INBI',
       amount
     });
 
@@ -1974,110 +2296,7 @@ function renderWealthZiswaf(container) {
 }
 
 // ============================================================================
-// MODUL 9: ASISTEN ANALIS & AUDITOR SYARIAH
-// ============================================================================
-function renderGeminiAI(container) {
-  const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
-
-  container.innerHTML = `
-    <div style="margin-bottom:20px;">
-      <h2 style="margin:0;color:#0f172a;font-size:20px;">Asisten Analis & Dewan Pengawas Syariah</h2>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Analisis kepatuhan prinsip syariah (DSN-MUI), audit 10 transaksi terakhir angkatan/kelas aktif, dan diskusi studi kasus praktikum.</p>
-    </div>
-
-    <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:20px;">
-      <label style="font-size:12px;font-weight:700;color:#0f172a;">API Key Asisten (Disimpan lokal di perangkat Anda)</label>
-      <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;">
-        <input type="password" id="gemini-api-key" value="${escapeHTML(savedKey)}" placeholder="Masukkan AIzaSy..." style="flex:1;min-width:240px;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
-        <button id="btn-save-gemini-key" style="padding:9px 16px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Simpan Key</button>
-      </div>
-    </div>
-
-    <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:20px;">
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-        <button id="btn-ai-audit-trx" style="padding:9px 16px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Audit 10 Transaksi Terakhir (${escapeHTML(getActiveKelasLabel())})</button>
-      </div>
-      <label style="font-size:12px;font-weight:700;color:#0f172a;">Tanyakan Studi Kasus Perbankan Syariah / Fatwa DSN-MUI:</label>
-      <textarea id="gemini-prompt" rows="3" placeholder="Contoh: Jelaskan perbedaan perlakuan akuntansi dan risiko antara akad Murabahah dan Musyarakah..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;margin-top:6px;"></textarea>
-      <button id="btn-ask-gemini" style="margin-top:10px;padding:10px 18px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Kirim Pertanyaan</button>
-    </div>
-
-    <div id="gemini-output" style="background:#f8fafc;padding:20px;border-radius:10px;border:1px solid #cbd5e1;min-height:120px;font-size:14px;line-height:1.6;white-space:pre-wrap;color:#1e293b;">Hasil analisis akan tampil di sini...</div>
-  `;
-
-  $('#btn-save-gemini-key')?.addEventListener('click', () => {
-    const key = ($('#gemini-api-key')?.value || '').trim();
-    localStorage.setItem(GEMINI_KEY_STORAGE, key);
-    showToast('API Key berhasil disimpan di perangkat Anda.', 'success');
-  });
-
-  $('#btn-ask-gemini')?.addEventListener('click', async () => {
-    const prompt = ($('#gemini-prompt')?.value || '').trim();
-    if (!prompt) {
-      showToast('Tuliskan pertanyaan terlebih dahulu.', 'warning');
-      return;
-    }
-    await callGeminiFlash(prompt);
-  });
-
-  $('#btn-ai-audit-trx')?.addEventListener('click', async () => {
-    const last10 = state.cache.transactions.slice(0, 10).map((t) => ({
-      ref: t.ref_no,
-      jenis: t.trx_type,
-      rekening: t.account_number,
-      nominal: t.amount,
-      status: t.status,
-      petugas: t.nama_petugas,
-      keterangan: t.note
-    }));
-
-    const auditPrompt = `Anda adalah Auditor Internal & Dewan Pengawas Syariah (DPS) di PT BANK PBS INBI SYARIAH.
-Lakukan evaluasi singkat terhadap 10 transaksi terakhir dari ${getActiveKelasLabel()} berikut ini:
-${JSON.stringify(last10, null, 2)}
-
-Berikan poin penilaian mengenai kelengkapan otorisasi Maker-Checker, kesesuaian akad syariah, dan rekomendasi perbaikan bagi mahasiswa praktikan.`;
-
-    await callGeminiFlash(auditPrompt);
-  });
-}
-
-async function callGeminiFlash(promptText) {
-  const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || $('#gemini-api-key')?.value || '').trim();
-  const outputBox = $('#gemini-output');
-  if (!apiKey) {
-    showToast('Masukkan API Key terlebih dahulu.', 'warning');
-    return;
-  }
-
-  if (outputBox) outputBox.textContent = 'Sedang menganalisis...';
-
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }]
-        })
-      }
-    );
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error?.message || 'Gagal menghubungi layanan analisis');
-    }
-
-    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Tidak ada respons teks.';
-    if (outputBox) outputBox.textContent = answer;
-  } catch (err) {
-    if (outputBox) outputBox.textContent = `Terjadi kesalahan: ${err.message}`;
-    showToast(`Error: ${err.message}`, 'error');
-  }
-}
-
-// ============================================================================
-// MODUL 10: LAPORAN AKUNTANSI & JURNAL UMUM (NERACA SEIMBANG / SELISIH)
+// MODUL 9: LAPORAN AKUNTANSI & JURNAL UMUM (NERACA SEIMBANG / SELISIH)
 // ============================================================================
 function renderAccountingReports(container) {
   const { journals } = state.cache;
@@ -2089,7 +2308,7 @@ function renderAccountingReports(container) {
   container.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
       <div>
-        <h2 style="margin:0;color:#0f172a;font-size:20px;">Laporan Jurnal Umum & Neraca Saldo</h2>
+        <h2 style="margin:0;color:#0f172a;font-size:20px;">Laporan Jurnal Umum & Neraca Saldo INBI Syariah</h2>
         <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Pencatatan akuntansi berpasangan (Double-Entry) otomatis seluruh transaksi angkatan/kelas.</p>
       </div>
       <button id="btn-print-accounting" style="padding:9px 16px;background:#1e293b;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Cetak Laporan Jurnal (PDF A4)</button>
@@ -2146,7 +2365,7 @@ function renderAccountingReports(container) {
 }
 
 // ============================================================================
-// MODUL 11: REVERSAL TRANSAKSI & AUDIT TRAIL
+// MODUL 10: REVERSAL TRANSAKSI & AUDIT TRAIL
 // ============================================================================
 function renderAuditTrail(container) {
   const { transactions, audits } = state.cache;
@@ -2259,7 +2478,7 @@ function renderAuditTrail(container) {
 }
 
 // ============================================================================
-// MODEL DOKUMEN CETAK / RESI VALIDASI ALA BSI DENGAN LOGO KAMPUS INBI (printDoc)
+// MODEL DOKUMEN CETAK / RESI VALIDASI PT BANK PBS INBI SYARIAH (printDoc)
 // ============================================================================
 function printDoc({ docTitle, docNumber, bodyHTML }) {
   const printArea = $('#print-area');
@@ -2268,18 +2487,18 @@ function printDoc({ docTitle, docNumber, bodyHTML }) {
     return;
   }
 
-  const emp = state.emp || { kelas: '-', nama_petugas: '-', role_label: '-', role: '-' };
+  const emp = state.emp || { kelas: '-', nama_petugas: '-', role: '-' };
+  const effMeta = getEffectiveMeta();
   const printedAt = formatDateTimeWIB(new Date().toISOString());
 
   printArea.innerHTML = `
     <div style="font-family:'Courier New',Courier,monospace;color:#0f172a;padding:20px 24px;max-width:740px;margin:0 auto;background:#fff;border:1.5px solid #0f766e;">
-      <!-- HEADER RESI ALA BSI DENGAN LOGO KAMPUS INBI -->
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f766e;padding-bottom:12px;margin-bottom:12px;">
         <div style="display:flex;align-items:center;gap:12px;">
           <img src="logo-inbi.png" alt="Logo INBI" style="width:58px;height:58px;object-fit:contain;" onerror="this.style.display='none'">
           <div>
             <div style="font-family:Arial,sans-serif;font-size:17px;font-weight:800;color:#00a39d;letter-spacing:0.3px;">PT BANK PBS INBI SYARIAH</div>
-            <div style="font-family:Arial,sans-serif;font-size:11px;font-weight:700;color:#f59e0b;">LABORATORIUM CORE BANKING SYARIAH • CABANG INBI-001</div>
+            <div style="font-family:Arial,sans-serif;font-size:11px;font-weight:700;color:#f59e0b;">LABORATORIUM CORE BANKING SYARIAH • CABANG UTAMA INBI-001</div>
             <div style="font-family:Arial,sans-serif;font-size:10px;color:#475569;">Program Studi S1 Perbankan Syariah — Institut Binamadani Indonesia</div>
           </div>
         </div>
@@ -2289,12 +2508,10 @@ function printDoc({ docTitle, docNumber, bodyHTML }) {
         </div>
       </div>
 
-      <!-- JUDUL JENIS RESI -->
       <div style="text-align:center;font-family:Arial,sans-serif;font-size:13px;font-weight:800;letter-spacing:0.5px;padding:6px;background:#f0fdfa;border-top:1px dashed #0f766e;border-bottom:1px dashed #0f766e;margin-bottom:12px;">
         ${escapeHTML(docTitle)}
       </div>
 
-      <!-- STRIP VALIDASI PETUGAS & ANGKATAN (PERSIS VALIDASI TELLER BSI) -->
       <div style="font-size:11px;line-height:1.55;margin-bottom:14px;padding:8px 10px;background:#f8fafc;border:1px dashed #94a3b8;">
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
           <span><strong>TGL/JAM VALIDASI:</strong> ${escapeHTML(printedAt)}</span>
@@ -2302,16 +2519,14 @@ function printDoc({ docTitle, docNumber, bodyHTML }) {
         </div>
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
           <span><strong>PETUGAS INPUT:</strong> ${escapeHTML(emp.nama_petugas.toUpperCase())}</span>
-          <span><strong>JABATAN:</strong> ${escapeHTML(emp.role_label)}</span>
+          <span><strong>JABATAN:</strong> ${escapeHTML(effMeta.label)}</span>
         </div>
       </div>
 
-      <!-- RINCIAN ISI TRANSAKSI / DOKUMEN -->
       <div style="font-size:12px;line-height:1.6;margin-bottom:18px;">
         ${bodyHTML}
       </div>
 
-      <!-- CATATAN SYARIAH & PENGESAHAN -->
       <div style="border-top:1px dashed #0f766e;padding-top:10px;font-family:Arial,sans-serif;font-size:10.5px;color:#475569;text-align:center;margin-bottom:18px;">
         Resi ini dicetak secara elektronik dari sistem Core Banking PT BANK PBS INBI SYARIAH dan merupakan bukti sah pelaksanaan praktikum.
       </div>
@@ -2323,7 +2538,7 @@ function printDoc({ docTitle, docNumber, bodyHTML }) {
           <div style="border-top:1px solid #0f172a;padding-top:4px;font-weight:700;">( .................................... )</div>
         </div>
         <div style="text-align:center;width:200px;">
-          <div>Petugas Bank (${escapeHTML((emp.role || '').toUpperCase())}),</div>
+          <div>Petugas Bank (${escapeHTML(getEffectiveRoleKey().toUpperCase())}),</div>
           <div style="height:54px;"></div>
           <div style="border-top:1px solid #0f172a;padding-top:4px;font-weight:700;">${escapeHTML(emp.nama_petugas)}</div>
         </div>
@@ -2376,7 +2591,7 @@ function printTransactionSlip(trx) {
     </table>
   `;
   printDoc({
-    docTitle: 'RESI BUKTI TRANSAKSI TELLER & TRANSFER SYARIAH',
+    docTitle: 'RESI BUKTI TRANSAKSI PT BANK PBS INBI SYARIAH',
     docNumber: trx.ref_no,
     bodyHTML
   });
@@ -2436,7 +2651,7 @@ function printAccountStatement(acc) {
   `;
 
   printDoc({
-    docTitle: 'REKENING KORAN NASABAH (ACCOUNT STATEMENT)',
+    docTitle: 'REKENING KORAN NASABAH PT BANK PBS INBI SYARIAH',
     docNumber: acc.account_number,
     bodyHTML
   });
@@ -2446,105 +2661,4 @@ function printFinancingContract(fin) {
   const bodyHTML = `
     <p style="font-family:Arial,sans-serif;">Berdasarkan hasil analisis kelayakan pembiayaan syariah pada <strong>PT BANK PBS INBI SYARIAH</strong>, dengan ini menerbitkan Surat Persetujuan Prinsip Pembiayaan (SP3) / Ikhtisar Akad dengan rincian sebagai berikut:</p>
     <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;margin:12px 0;font-family:Arial,sans-serif;">
-      <tr><td style="padding:7px;border:1px solid #94a3b8;width:38%;font-weight:700;">Nomor Akad / Kontrak</td><td style="padding:7px;border:1px solid #94a3b8;font-family:'Courier New',monospace;font-weight:700;">${escapeHTML(fin.contract_no)}</td></tr>
-      <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Nama Nasabah / Debitur</td><td style="padding:7px;border:1px solid #94a3b8;">${escapeHTML(fin.customer_name)}</td></tr>
-      <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Rekening Pencairan</td><td style="padding:7px;border:1px solid #94a3b8;">${escapeHTML(fin.account_number)}</td></tr>
-      <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Skema Akad Syariah</td><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">${escapeHTML(fin.akad)}</td></tr>
-      <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Tujuan / Objek Akad</td><td style="padding:7px;border:1px solid #94a3b8;">${escapeHTML(fin.purpose || '-')}</td></tr>
-      <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Plafon Pokok Pembiayaan</td><td style="padding:7px;border:1px solid #94a3b8;">${formatIDR(fin.principal_amount)}</td></tr>
-      <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Margin / Ekspektasi Imbal Hasil (8% p.a.)</td><td style="padding:7px;border:1px solid #94a3b8;">${formatIDR(fin.margin_amount)}</td></tr>
-      <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Total Kewajiban Pengembalian</td><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">${formatIDR(fin.total_repayment)}</td></tr>
-      <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Jangka Waktu & Angsuran / Bulan</td><td style="padding:7px;border:1px solid #94a3b8;">${escapeHTML(fin.tenor_months)} Bulan — <strong>${formatIDR(fin.monthly_installment)} / bulan</strong></td></tr>
-      <tr><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">Status Akad</td><td style="padding:7px;border:1px solid #94a3b8;font-weight:700;">${escapeHTML(fin.status)}</td></tr>
-    </table>
-    <p style="font-family:Arial,sans-serif;font-size:11px;">Nasabah menyatakan tunduk dan patuh pada ketentuan Fatwa Dewan Syariah Nasional Majelis Ulama Indonesia (DSN-MUI) yang berlaku untuk akad <strong>${escapeHTML(fin.akad)}</strong>.</p>
-  `;
-
-  printDoc({
-    docTitle: 'SURAT PERSETUJUAN PRINSIP PEMBIAYAAN (SP3) & AKAD SYARIAH',
-    docNumber: fin.contract_no,
-    bodyHTML
-  });
-}
-
-function printAccountingReport(journals, totalDebit, totalCredit, isBalanced) {
-  const bodyHTML = `
-    <div style="margin-bottom:10px;font-family:Arial,sans-serif;">
-      <strong>Lingkup Laporan:</strong> ${escapeHTML(getActiveKelasLabel())} |
-      <strong>Status Neraca:</strong> ${isBalanced ? 'SEIMBANG (BALANCE)' : 'SELISIH'}
-    </div>
-    <table style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;font-size:11px;font-family:Arial,sans-serif;">
-      <thead>
-        <tr style="background:#f0fdfa;">
-          <th style="padding:6px;border:1px solid #94a3b8;text-align:left;">Ref No</th>
-          <th style="padding:6px;border:1px solid #94a3b8;text-align:left;">Akun Perkiraan (COA)</th>
-          <th style="padding:6px;border:1px solid #94a3b8;text-align:left;">Keterangan</th>
-          <th style="padding:6px;border:1px solid #94a3b8;text-align:right;">Debit</th>
-          <th style="padding:6px;border:1px solid #94a3b8;text-align:right;">Kredit</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${journals.map((j) => `
-          <tr>
-            <td style="padding:5px;border:1px solid #94a3b8;font-family:'Courier New',monospace;">${escapeHTML(j.ref_no)}</td>
-            <td style="padding:5px;border:1px solid #94a3b8;padding-left:${Number(j.credit) > 0 ? '20px' : '5px'};">${escapeHTML(j.account_name)}</td>
-            <td style="padding:5px;border:1px solid #94a3b8;">${escapeHTML(j.description)}</td>
-            <td style="padding:5px;border:1px solid #94a3b8;text-align:right;">${Number(j.debit) > 0 ? formatIDR(j.debit) : '-'}</td>
-            <td style="padding:5px;border:1px solid #94a3b8;text-align:right;">${Number(j.credit) > 0 ? formatIDR(j.credit) : '-'}</td>
-          </tr>
-        `).join('')}
-        <tr style="background:#f8fafc;font-weight:700;">
-          <td colspan="3" style="padding:7px;border:1px solid #94a3b8;text-align:right;">TOTAL JURNAL UMUM</td>
-          <td style="padding:7px;border:1px solid #94a3b8;text-align:right;">${formatIDR(totalDebit)}</td>
-          <td style="padding:7px;border:1px solid #94a3b8;text-align:right;">${formatIDR(totalCredit)}</td>
-        </tr>
-      </tbody>
-    </table>
-  `;
-
-  printDoc({
-    docTitle: 'LAPORAN JURNAL UMUM & NERACA SALDO AKUNTANSI SYARIAH',
-    docNumber: generateRefNo('JRN'),
-    bodyHTML
-  });
-}
-
-// ============================================================================
-// BOOTSTRAP & EVENT LISTENER GLOBAL
-// ============================================================================
-function initApp() {
-  $('#login-form')?.addEventListener('submit', handleLogin);
-  $('#btn-logout')?.addEventListener('click', handleLogout);
-  $('#btn-mobile-logout')?.addEventListener('click', handleLogout);
-
-  $$('[data-view]').forEach((navItem) => {
-    navItem.addEventListener('click', (e) => {
-      e.preventDefault();
-      const targetView = navItem.getAttribute('data-view');
-      if (targetView) navigateTo(targetView);
-    });
-  });
-
-  const existingSession = loadSession();
-  if (existingSession && existingSession.username && existingSession.kelas) {
-    state.emp = existingSession;
-    enterAppShell();
-  } else {
-    const loginScreen = $('#login-screen');
-    const appShell = $('#app-shell');
-    if (loginScreen) {
-      loginScreen.classList.remove('hidden');
-      loginScreen.style.display = '';
-    }
-    if (appShell) {
-      appShell.classList.add('hidden');
-      appShell.style.display = 'none';
-    }
-  }
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initApp);
-} else {
-  initApp();
-}
+      <tr><td style="padding:7px;border:1px solid #94a3b8;width:38%;font-weight:700;">Nomor Akad / Kontrak</td><td style="padding:7px;border:1px solid #94a3b8;font
