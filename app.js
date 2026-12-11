@@ -18,40 +18,38 @@ const SAVINGS_PRODUCTS = [
 ];
 
 const ROLE_CONFIG = {
-  cs: { shortName: 'CS', label: 'Customer Service (Maker)', unit: 'Layanan Nasabah & Rekening', group: 'MAKER', approvalModules: ['PEMBUKAAN REKENING', 'LAYANAN CS'], views: ['dashboard', 'cif-accounts', 'card-sdb'], maxLimit: 0, jobDesc: 'Registrasi CIF/KYC + SLIK OJK, pembukaan/blokir/tutup rekening INBI, kartu ATM, SDB, & tiket komplain.' },
-  csspv: { shortName: 'CS SPV', label: 'CS Supervisor (Checker)', unit: 'Supervisi Layanan Nasabah', group: 'CHECKER', approvalModules: ['PEMBUKAAN REKENING', 'LAYANAN CS'], views: ['dashboard', 'approvals', 'cif-accounts', 'card-sdb'], maxLimit: 500000000, jobDesc: 'Verifikasi dokumen KYC/CIF & persetujuan pembukaan rekening (APPROVE_LIVE / IHLD / REJECT).' },
-  teller: { shortName: 'Teller', label: 'Teller Frontliner (Maker)', unit: 'Layanan Kas Khazanah & Transfer', group: 'MAKER', approvalModules: ['TELLER'], views: ['dashboard', 'teller-transfer', 'payment-qris'], maxLimit: 0, jobDesc: 'Setor/Tarik Tunai (saldo mengendap min Rp 50rb), Overbooking, BI-FAST, SKNBI, RTGS, & INBI QRIS.' },
-  tellerspv: { shortName: 'Teller SPV', label: 'Teller Supervisor (Checker)', unit: 'Supervisi Kas & Transfer', group: 'CHECKER', approvalModules: ['TELLER'], views: ['dashboard', 'approvals', 'teller-transfer', 'payment-qris'], maxLimit: 100000000, jobDesc: 'Validasi slip fisik vs inputan Teller. Otorisasi kas & transfer hingga Rp 100.000.000.' },
-  funding: { shortName: 'Funding', label: 'Funding & Wealth Officer', unit: 'Penghimpunan Dana & ZISWAF', group: 'MAKER', approvalModules: ['PEMBUKAAN REKENING'], views: ['dashboard', 'cif-accounts', 'wealth-ziswaf'], maxLimit: 0, jobDesc: 'Penempatan INBI Deposito Syariah, Zakat Maal, Wakaf Uang (CWLD INBI), Sukuk, & Sharf Valas.' },
-  ao: { shortName: 'AO', label: 'Account Officer (Maker)', unit: 'Pembiayaan & Bisnis Syariah', group: 'MAKER', approvalModules: ['PEMBIAYAAN'], views: ['dashboard', 'cif-accounts', 'financing'], maxLimit: 0, jobDesc: 'Input permohonan INBI Griya, Mitraguna, KUR Syariah, Musyarakah, Mudharabah, & cek SLIK OJK.' },
-  analyst: { shortName: 'Analyst', label: 'Financing Analyst (Checker)', unit: 'Komite Analisis Pembiayaan', group: 'CHECKER', approvalModules: ['PEMBIAYAAN'], views: ['dashboard', 'approvals', 'financing'], maxLimit: 250000000, jobDesc: 'Analisis kelayakan SLIK OJK & persetujuan komite pembiayaan hingga plafon Rp 250.000.000.' },
+  cs: { shortName: 'CS', label: 'Customer Service (Maker)', unit: 'Layanan Nasabah & Rekening', group: 'MAKER', approvalModules: ['PEMBUKAAN REKENING', 'LAYANAN CS'], views: ['dashboard', 'cif-accounts', 'card-sdb'], maxLimit: 0, jobDesc: 'Registrasi CIF/KYC + SLIK OJK, pembukaan rekening INBI, kartu ATM, SDB, & tiket komplain.' },
+  csspv: { shortName: 'CS SPV', label: 'CS Supervisor (Checker)', unit: 'Supervisi Layanan Nasabah', group: 'CHECKER', approvalModules: ['PEMBUKAAN REKENING', 'LAYANAN CS'], views: ['dashboard', 'approvals', 'cif-accounts', 'card-sdb'], maxLimit: 500000000, jobDesc: 'Verifikasi dokumen KYC/CIF & otorisasi pembukaan rekening dari meja CS.' },
+  teller: { shortName: 'Teller', label: 'Teller Frontliner (Maker)', unit: 'Layanan Kas Khazanah & Transfer', group: 'MAKER', approvalModules: ['TELLER'], views: ['dashboard', 'teller-transfer', 'payment-qris'], maxLimit: 0, jobDesc: 'Setor/Tarik Tunai (saldo mengendap min Rp 50rb), Overbooking, BI-FAST, RTGS, & INBI QRIS.' },
+  tellerspv: { shortName: 'Teller SPV', label: 'Teller Supervisor (Checker)', unit: 'Supervisi Kas & Transfer', group: 'CHECKER', approvalModules: ['TELLER'], views: ['dashboard', 'approvals', 'teller-transfer', 'payment-qris'], maxLimit: 100000000, jobDesc: 'Validasi slip fisik & otorisasi transaksi kas/transfer dari meja Teller hingga Rp 100 Jt.' },
+  funding: { shortName: 'Funding', label: 'Funding & Wealth Officer', unit: 'Penghimpunan Dana & ZISWAF', group: 'MAKER', approvalModules: ['PEMBUKAAN REKENING'], views: ['dashboard', 'cif-accounts', 'wealth-ziswaf'], maxLimit: 0, jobDesc: 'Penempatan INBI Deposito Syariah, Zakat Maal, Wakaf Uang (CWLD INBI), & Sukuk.' },
+  ao: { shortName: 'AO', label: 'Account Officer (Maker)', unit: 'Pembiayaan & Bisnis Syariah', group: 'MAKER', approvalModules: ['PEMBIAYAAN'], views: ['dashboard', 'cif-accounts', 'financing'], maxLimit: 0, jobDesc: 'Input permohonan INBI Griya, KUR Syariah, Musyarakah, Mudharabah, & cek SLIK OJK.' },
+  analyst: { shortName: 'Analyst', label: 'Financing Analyst (Checker)', unit: 'Komite Analisis Pembiayaan', group: 'CHECKER', approvalModules: ['PEMBIAYAAN'], views: ['dashboard', 'approvals', 'financing'], maxLimit: 250000000, jobDesc: 'Analisis kelayakan SLIK OJK & persetujuan komite pembiayaan dari meja AO hingga Rp 250 Jt.' },
   financing: { shortName: 'Fin. Support', label: 'Financing Support & Legal', unit: 'Administrasi Akad & Pencairan', group: 'BACKOFFICE', approvalModules: ['PEMBIAYAAN'], views: ['dashboard', 'approvals', 'financing'], maxLimit: Infinity, jobDesc: 'Cetak SP3/Akad syariah dan penyelesaian settlement pencairan pembiayaan.' },
   collection: { shortName: 'Collection', label: 'Collection & Remedial', unit: 'Monitoring & Penagihan Angsuran', group: 'MAKER', approvalModules: [], views: ['dashboard', 'financing'], maxLimit: 0, jobDesc: 'Monitoring kolektibilitas dan eksekusi pembayaran angsuran bulanan nasabah.' },
   bmgr: { shortName: 'BMGR', label: 'Business Manager (Checker)', unit: 'Manajemen Bisnis Cabang', group: 'CHECKER', approvalModules: ['PEMBUKAAN REKENING', 'PEMBIAYAAN'], views: ['dashboard', 'approvals', 'cif-accounts', 'financing', 'wealth-ziswaf'], maxLimit: 500000000, jobDesc: 'Otorisasi komite pembiayaan hingga plafon Rp 500.000.000 & pengawasan DPK.' },
-  backoffice: { shortName: 'Back Office', label: 'Back Office Operations', unit: 'Kliring, EOD & Pembukuan', group: 'BACKOFFICE', approvalModules: ['ALL'], views: ['dashboard', 'approvals', 'accounting-reports'], maxLimit: Infinity, jobDesc: 'Settlement transaksi LIVE (COMPLETE_BO), distribusi bagi hasil EOD, & Neraca PSAK 101.' },
-  boh: { shortName: 'BOH', label: 'Back Office Head (BOH)', unit: 'Kepala Operasional Back Office', group: 'BACKOFFICE', approvalModules: ['ALL'], views: ['dashboard', 'approvals', 'accounting-reports', 'audit-trail'], maxLimit: Infinity, jobDesc: 'Supervisi Back Office, validasi EOD bagi hasil, settlement lintas unit, & neraca cabang.' },
-  ico: { shortName: 'ICO (Audit)', label: 'Internal Control Officer', unit: 'Audit & Pengendalian Internal', group: 'AUDITOR', approvalModules: [], views: ['dashboard', 'accounting-reports', 'audit-trail'], maxLimit: Infinity, jobDesc: 'Audit seluruh aktivitas petugas, pemeriksaan jurnal, & Reversal transaksi salah input.' },
-  bosm: { shortName: 'BOSM', label: 'Branch Operation & Service Mgr', unit: 'Pimpinan Operasional Cabang', group: 'SUPERVISOR_ALL', approvalModules: ['ALL'], views: ALL_VIEWS, maxLimit: 1000000000, jobDesc: 'Pimpinan Operasional Cabang: Override otorisasi nominal besar di atas limit Supervisor.' },
-  bm: { shortName: 'Branch Mgr', label: 'Branch Manager (Pimpinan Cabang)', unit: 'Kepala Cabang INBI-001', group: 'SUPERVISOR_ALL', approvalModules: ['ALL'], views: ALL_VIEWS, maxLimit: Infinity, jobDesc: 'Pimpinan Tertinggi Cabang dengan wewenang penuh seluruh modul & tanpa batas limit.' },
-  dosen: { shortName: 'Dosen (All)', label: 'Dosen / Supervisor Lab', unit: 'Pengawas Praktikum Perbankan Syariah', group: 'SUPERVISOR_ALL', approvalModules: ['ALL'], views: ALL_VIEWS, maxLimit: Infinity, jobDesc: 'Super-Control Praktikum: Akses penuh seluruh modul & berpindah meja pegawai dalam 1 klik.' }
+  backoffice: { shortName: 'Back Office', label: 'Back Office Operations', unit: 'Kliring, EOD & Pembukuan', group: 'BACKOFFICE', approvalModules: ['ALL'], views: ['dashboard', 'approvals', 'accounting-reports'], maxLimit: Infinity, jobDesc: 'Settlement transaksi LIVE (COMPLETE BO) & pemeriksaan Neraca PSAK 101.' },
+  boh: { shortName: 'BOH', label: 'Back Office Head (BOH)', unit: 'Kepala Operasional Back Office', group: 'BACKOFFICE', approvalModules: ['ALL'], views: ['dashboard', 'approvals', 'accounting-reports', 'audit-trail'], maxLimit: Infinity, jobDesc: 'Supervisi Back Office, settlement lintas unit, & neraca cabang.' },
+  ico: { shortName: 'ICO (Audit)', label: 'Internal Control Officer', unit: 'Audit & Pengendalian Internal', group: 'AUDITOR', approvalModules: [], views: ['dashboard', 'accounting-reports', 'audit-trail'], maxLimit: Infinity, jobDesc: 'Audit seluruh aktivitas petugas & pemeriksaan jurnal akuntansi.' },
+  bosm: { shortName: 'BOSM', label: 'Branch Operation & Service Mgr', unit: 'Pimpinan Operasional Cabang', group: 'SUPERVISOR_ALL', approvalModules: ['ALL'], views: ALL_VIEWS, maxLimit: 1000000000, jobDesc: 'Pimpinan Operasional Cabang: Otorisasi transaksi & pembukaan rekening nominal besar.' },
+  bm: { shortName: 'Branch Mgr', label: 'Branch Manager (Pimpinan Cabang)', unit: 'Kepala Cabang INBI-001', group: 'SUPERVISOR_ALL', approvalModules: ['ALL'], views: ALL_VIEWS, maxLimit: Infinity, jobDesc: 'Pimpinan Tertinggi Cabang dengan wewenang penuh seluruh modul.' },
+  dosen: { shortName: 'Dosen (All)', label: 'Dosen / Supervisor Lab', unit: 'Pengawas Praktikum Perbankan Syariah', group: 'SUPERVISOR_ALL', approvalModules: ['ALL'], views: ALL_VIEWS, maxLimit: Infinity, jobDesc: 'Super-Control Praktikum: Memantau seluruh kelas & semua divisi sekaligus.' }
 };
 
-const STORAGE_KEY = 'bankpbsinbi_session_v8';
+const STORAGE_KEY = 'bankpbsinbi_session_v9';
 let state = {
-  emp: null, activeView: 'dashboard', inquiryQuery: '', realtimeChannel: null, pollingTimer: null, lastPendingCount: 0,
+  emp: null, activeView: 'dashboard', realtimeChannel: null, pollingTimer: null, lastQueueIds: new Set(),
   cache: { customers: [], accounts: [], transactions: [], financing: [], approvals: [], payments: [], complaints: [], journals: [], audits: [] }
 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-const getEffectiveRoleKey = () => (!state.emp ? 'cs' : (state.emp.role === 'dosen' && state.emp.simulated_role ? state.emp.simulated_role : state.emp.role));
+const getEffectiveRoleKey = () => (!state.emp ? 'cs' : (state.emp.simulated_role || state.emp.role));
 const getEffectiveMeta = () => ROLE_CONFIG[getEffectiveRoleKey()] || ROLE_CONFIG.cs;
-const isDosenBase = () => state.emp && state.emp.role === 'dosen';
-const isSimulatingOtherDesk = () => isDosenBase() && Boolean(state.emp.simulated_role) && state.emp.simulated_role !== 'dosen';
+const isSimulatingOtherDesk = () => Boolean(state.emp && state.emp.simulated_role && state.emp.simulated_role !== state.emp.role);
 const formatIDR = (val) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(val) || 0);
 const formatUSD = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(val) || 0);
 const formatRp = (val, cur = 'IDR') => (cur === 'USD' ? formatUSD(val) : formatIDR(val));
-const formatNumber = (val) => new Intl.NumberFormat('id-ID').format(Number(val) || 0);
 const escapeHTML = (str) => (str === null || str === undefined ? '' : String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
 const generateRefNo = (p = 'INBI') => `${p}-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${Math.floor(100000 + Math.random() * 900000)}`;
 const generateCIF = () => `CIF${Math.floor(10000000 + Math.random() * 89999999)}`;
@@ -63,7 +61,7 @@ const formatWIB = (iso) => {
 
 function getStatusBadge(status) {
   const s = (status || 'INAU').toUpperCase();
-  const map = { LIVE: '#dcfce7;color:#166534', COMPLETED: '#dbeafe;color:#1e40af', INAU: '#fef3c7;color:#92400e', IHLD: '#ffedd5;color:#9a3412', FROZEN: '#e0e7ff;color:#3730a3', CLOSED: '#f1f5f9;color:#475569', REJECTED: '#fee2e2;color:#991b1b', REVERSED: '#f3e8ff;color:#6b21a8', OPEN: '#fef3c7;color:#92400e', RESOLVED: '#dcfce7;color:#166534' };
+  const map = { LIVE: '#dcfce7;color:#166534', COMPLETED: '#dbeafe;color:#1e40af', INAU: '#fef3c7;color:#92400e', IHLD: '#ffedd5;color:#9a3412', REJECTED: '#fee2e2;color:#991b1b', OPEN: '#fef3c7;color:#92400e', RESOLVED: '#dcfce7;color:#166534' };
   return `<span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:${map[s] || '#f1f5f9;color:#334155'}">${escapeHTML(s)}</span>`;
 }
 
@@ -73,56 +71,49 @@ function showToast(msg, type = 'info') {
   const bg = { success: '#ecfdf5', error: '#fef2f2', warning: '#fffbeb', info: '#eff6ff' }[type] || '#eff6ff';
   const col = { success: '#065f46', error: '#991b1b', warning: '#92400e', info: '#1e3a8a' }[type] || '#1e3a8a';
   const el = document.createElement('div');
-  el.style.cssText = `background:${bg};color:${col};border-left:4px solid ${col};padding:11px 14px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.12);margin-bottom:8px;font-size:13px;font-weight:600;max-width:340px;`;
+  el.style.cssText = `background:${bg};color:${col};border-left:4px solid ${col};padding:11px 14px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);margin-bottom:8px;font-size:13px;font-weight:600;max-width:340px;`;
   el.textContent = msg;
   box.appendChild(el);
-  setTimeout(() => el.remove(), 4000);
+  setTimeout(() => el.remove(), 4500);
 }
 
-// ============================================================================
-// CETAK DOKUMEN / RESI / BILYET / SP3 / NERACA (MANDIRI TANPA FILE LUAR)
-// ============================================================================
-function printDocumentWindow({ title, docNo, status, customer = '-', account = '-', product = '-', amount = 0, currency = 'IDR', rows = [], tableHeaders = [], tableRows = [], notes = '' }) {
+function printDocumentWindow({ title, docNo, status, customer = '-', account = '-', product = '-', amount = 0, currency = 'IDR', rows = [], tableHeaders = [], tableRows = [] }) {
   const win = window.open('', '_blank', 'width=820,height=700');
   if (!win) { showToast('Izinkan pop-up browser untuk mencetak dokumen!', 'warning'); return; }
   const rowsHTML = rows.map((r) => `<tr><td style="padding:6px 8px;color:#475569;width:42%;">${escapeHTML(r.label)}</td><td style="padding:6px 8px;font-weight:700;">: ${escapeHTML(r.value)}</td></tr>`).join('');
   const tblHTML = tableHeaders.length ? `<table style="width:100%;border-collapse:collapse;margin-top:14px;font-size:12px;"><thead><tr style="background:#0f766e;color:#fff;">${tableHeaders.map((h) => `<th style="padding:7px;text-align:left;">${escapeHTML(h)}</th>`).join('')}</tr></thead><tbody>${tableRows.map((tr) => `<tr style="border-bottom:1px solid #cbd5e1;">${tr.map((td) => `<td style="padding:6px;">${escapeHTML(td)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
 
-  win.document.write(`<!DOCTYPE html><html><head><title>${escapeHTML(title)} - ${escapeHTML(docNo)}</title></head><body style="font-family:Arial,sans-serif;padding:24px;color:#0f172a;max-width:760px;margin:auto;">
+  win.document.write(`<!DOCTYPE html><html><head><title>${escapeHTML(title)}</title></head><body style="font-family:Arial,sans-serif;padding:24px;color:#0f172a;max-width:760px;margin:auto;">
     <div style="border-bottom:3px solid #0f766e;padding-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
-      <div><h2 style="margin:0;color:#0f766e;">PT BANK PBS INBI SYARIAH</h2><div style="font-size:12px;color:#475569;">Laboratorium Perbankan Syariah — Institut Binamadani Indonesia (Cabang INBI-001)</div></div>
+      <div><h2 style="margin:0;color:#0f766e;">PT BANK PBS INBI SYARIAH</h2><div style="font-size:12px;color:#475569;">Laboratorium Perbankan Syariah — Institut Binamadani Indonesia (INBI-001)</div></div>
       <div style="text-align:right;"><span style="background:#0f766e;color:#fff;padding:4px 10px;border-radius:4px;font-size:12px;font-weight:700;">${escapeHTML(status)}</span><div style="font-size:11px;margin-top:4px;font-family:monospace;">${escapeHTML(docNo)}</div></div>
     </div>
-    <h3 style="text-align:center;margin:16px 0;text-transform:uppercase;letter-spacing:0.5px;">${escapeHTML(title)}</h3>
+    <h3 style="text-align:center;margin:16px 0;text-transform:uppercase;">${escapeHTML(title)}</h3>
     <table style="width:100%;font-size:13px;border-collapse:collapse;background:#f8fafc;border:1px solid #cbd5e1;">
       <tr><td style="padding:6px 8px;color:#475569;width:42%;">Waktu Cetak (WIB)</td><td style="padding:6px 8px;font-weight:700;">: ${formatWIB()}</td></tr>
-      <tr><td style="padding:6px 8px;color:#475569;">Kelas Praktikum / Petugas</td><td style="padding:6px 8px;font-weight:700;">: Kelas ${escapeHTML(state.emp?.kelas || '-')} • ${escapeHTML(state.emp?.nama_petugas || '-')} (${escapeHTML(getEffectiveMeta().shortName)})</td></tr>
+      <tr><td style="padding:6px 8px;color:#475569;">Kelas / Petugas Meja</td><td style="padding:6px 8px;font-weight:700;">: Kelas ${escapeHTML(state.emp?.kelas || '-')} • ${escapeHTML(state.emp?.nama_petugas || '-')} (${escapeHTML(getEffectiveMeta().shortName)})</td></tr>
       <tr><td style="padding:6px 8px;color:#475569;">Nama Nasabah</td><td style="padding:6px 8px;font-weight:700;">: ${escapeHTML(customer)}</td></tr>
-      <tr><td style="padding:6px 8px;color:#475569;">Nomor Rekening / Akad</td><td style="padding:6px 8px;font-weight:700;">: ${escapeHTML(account)} (${escapeHTML(product)})</td></tr>
-      ${Number(amount) > 0 ? `<tr><td style="padding:6px 8px;color:#475569;">Nominal Transaksi / Plafon</td><td style="padding:6px 8px;font-weight:800;color:#0f766e;font-size:15px;">: ${formatRp(amount, currency)}</td></tr>` : ''}
+      <tr><td style="padding:6px 8px;color:#475569;">Rekening / Produk</td><td style="padding:6px 8px;font-weight:700;">: ${escapeHTML(account)} (${escapeHTML(product)})</td></tr>
+      ${Number(amount) > 0 ? `<tr><td style="padding:6px 8px;color:#475569;">Nominal</td><td style="padding:6px 8px;font-weight:800;color:#0f766e;font-size:15px;">: ${formatRp(amount, currency)}</td></tr>` : ''}
       ${rowsHTML}
     </table>
     ${tblHTML}
-    ${notes ? `<p style="font-size:12px;color:#475569;margin-top:12px;font-style:italic;">Catatan: ${escapeHTML(notes)}</p>` : ''}
     <div style="margin-top:36px;display:flex;justify-content:space-between;text-align:center;font-size:12px;">
       <div>Nasabah / Pemohon<br><br><br><strong>( ${escapeHTML(customer)} )</strong></div>
-      <div>Validated by Core Banking INBI<br><br><br><strong>( ${escapeHTML(state.emp?.nama_petugas || 'Petugas Bank')} )</strong></div>
+      <div>Validated by Core Banking INBI<br><br><br><strong>( ${escapeHTML(state.emp?.nama_petugas || 'Petugas')} )</strong></div>
     </div>
     <script>window.onload = () => window.print();</script>
   </body></html>`);
   win.document.close();
 }
 
-// ============================================================================
-// DATABASE HELPERS, AUTH & REALTIME
-// ============================================================================
 const applyKelas = (q) => (state.emp && state.emp.kelas !== 'ALL' ? q.eq('kelas', state.emp.kelas) : q);
 const getKelasLabel = () => (!state.emp ? '-' : (state.emp.kelas === 'ALL' ? 'SEMUA KELAS (DOSEN)' : `KELAS ${state.emp.kelas}`));
 
 async function writeAudit(action, mod, refId, details) {
   if (!state.emp) return;
   try {
-    await supabase.from('audit_log').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, username: state.emp.username, role: isSimulatingOtherDesk() ? `dosen[demo:${getEffectiveRoleKey()}]` : state.emp.role, action, module: mod, ref_id: refId || '-', details, created_at: new Date().toISOString() }]);
+    await supabase.from('audit_log').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, username: state.emp.username, role: isSimulatingOtherDesk() ? `${state.emp.role}[meja:${getEffectiveRoleKey()}]` : state.emp.role, action, module: mod, ref_id: refId || '-', details, created_at: new Date().toISOString() }]);
   } catch {}
 }
 
@@ -151,23 +142,20 @@ async function handleLogin(e) {
     return;
   }
   if (kelas !== 'ALL' && kelas.length !== 4) {
-    if (errBox) { errBox.textContent = 'Kode Kelas wajib 4 digit awal NIM (cth: 2425) atau ALL untuk Dosen.'; errBox.classList.remove('hidden'); }
+    if (errBox) { errBox.textContent = 'Kode Kelas wajib 4 digit awal NIM (cth: 2425) atau ALL.'; errBox.classList.remove('hidden'); }
     return;
   }
   if (password !== 'inbi1234') {
-    const { data: empRow } = await supabase.from('employees').select('*').eq('username', username).maybeSingle();
-    if (!empRow || empRow.password !== password) {
-      if (errBox) { errBox.textContent = 'Kata sandi salah! Gunakan sandi praktikum: inbi1234'; errBox.classList.remove('hidden'); }
-      return;
-    }
+    if (errBox) { errBox.textContent = 'Kata sandi salah! Gunakan sandi praktikum: inbi1234'; errBox.classList.remove('hidden'); }
+    return;
   }
 
   const meta = ROLE_CONFIG[username] || ROLE_CONFIG.cs;
-  state.emp = { username, role: username, simulated_role: username === 'dosen' ? 'dosen' : null, role_label: meta.label, unit: meta.unit, kelas, nama_petugas: petugas };
+  state.emp = { username, role: username, simulated_role: username, role_label: meta.label, unit: meta.unit, kelas, nama_petugas: petugas };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.emp));
-  await writeAudit('LOGIN', 'AUTH', username, `Login sebagai ${meta.label} (${kelas})`);
+  await writeAudit('LOGIN', 'AUTH', username, `Login awal sebagai ${meta.label} (${kelas})`);
   enterAppShell();
-  showToast(`Selamat bertugas, ${petugas} (${meta.label})`, 'success');
+  showToast(`Selamat bertugas, ${petugas}! Gunakan bar meja di atas untuk roleplay semua divisi.`, 'success');
 }
 
 function handleLogout() {
@@ -179,31 +167,36 @@ function handleLogout() {
   $('#login-screen')?.classList.remove('hidden');
 }
 
-function renderDosenBar() {
+function renderDeskSwitcherBar() {
   const bar = $('#dosen-switcher-bar');
   const wrap = $('#dosen-role-buttons');
-  if (!bar || !wrap) return;
-  if (!isDosenBase()) { bar.classList.add('hidden'); return; }
+  if (!bar || !wrap || !state.emp) return;
   bar.classList.remove('hidden');
   const cur = getEffectiveRoleKey();
-  if ($('#dosen-active-demo-label')) $('#dosen-active-demo-label').textContent = cur === 'dosen' ? 'Mode Aktif: DOSEN (Super-View Semua Divisi)' : `Mode Peragaan: ${getEffectiveMeta().label}`;
-  const roles = ['dosen', 'cs', 'csspv', 'teller', 'tellerspv', 'funding', 'ao', 'analyst', 'financing', 'collection', 'bmgr', 'backoffice', 'boh', 'ico', 'bosm', 'bm'];
-  wrap.innerHTML = roles.map((r) => `<button type="button" class="btn-d-sw" data-r="${r}" style="padding:4px 8px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;background:${cur === r ? '#0f766e' : (r === 'dosen' ? '#854d0e' : '#fff')};color:${cur === r || r === 'dosen' ? '#fff' : '#1e293b'};border:1px solid #cbd5e1;">${r === 'dosen' ? '★ Dosen (All)' : ROLE_CONFIG[r].shortName}</button>`).join('');
-  $$('.btn-d-sw', wrap).forEach((b) => b.addEventListener('click', () => {
+  const meta = getEffectiveMeta();
+  if ($('#dosen-active-demo-label')) {
+    $('#dosen-active-demo-label').textContent = `Meja Roleplay Aktif: ${meta.label} • ${getKelasLabel()} (Data Tersimpan Real-Time)`;
+  }
+  const roles = ['cs', 'csspv', 'teller', 'tellerspv', 'funding', 'ao', 'analyst', 'financing', 'collection', 'bmgr', 'backoffice', 'boh', 'ico', 'bosm', 'bm', 'dosen'];
+  wrap.innerHTML = roles.map((r) => `<button type="button" class="btn-d-sw" data-r="${r}" style="padding:5px 9px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;background:${cur === r ? '#0f766e' : '#fff'};color:${cur === r ? '#fff' : '#1e293b'};border:1px solid #cbd5e1;">${ROLE_CONFIG[r].shortName}</button>`).join('');
+  $$('.btn-d-sw', wrap).forEach((b) => b.addEventListener('click', async () => {
     state.emp.simulated_role = b.getAttribute('data-r');
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.emp));
+    state.lastQueueIds = new Set();
     applyWorkspaceUI();
+    await refreshQueue(true);
     navigateTo(getEffectiveMeta().views.includes(state.activeView) ? state.activeView : 'dashboard');
+    showToast(`Pindah ke meja: ${getEffectiveMeta().label}`, 'info');
   }));
 }
 
 function applyWorkspaceUI() {
   const meta = getEffectiveMeta();
   if ($('#sb-user-name')) $('#sb-user-name').textContent = `${state.emp.nama_petugas} (${state.emp.kelas})`;
-  if ($('#sb-user-role')) $('#sb-user-role').textContent = isSimulatingOtherDesk() ? `[DEMO] ${meta.label}` : meta.label;
+  if ($('#sb-user-role')) $('#sb-user-role').textContent = meta.label;
   if ($('#sb-user-unit')) $('#sb-user-unit').textContent = `${meta.unit} • ${getKelasLabel()}`;
   $$('[data-view]').forEach((el) => { el.style.display = meta.views.includes(el.getAttribute('data-view')) ? '' : 'none'; });
-  renderDosenBar();
+  renderDeskSwitcherBar();
 }
 
 function enterAppShell() {
@@ -211,10 +204,10 @@ function enterAppShell() {
   $('#app-shell')?.classList.remove('hidden');
   applyWorkspaceUI();
   if (state.realtimeChannel) supabase.removeChannel(state.realtimeChannel);
-  state.realtimeChannel = supabase.channel('inbi-live').on('postgres_changes', { event: '*', schema: 'public', table: 'approvals' }, () => { refreshQueue(); if (['dashboard', 'approvals'].includes(state.activeView)) renderCurrentView(); }).subscribe();
+  state.realtimeChannel = supabase.channel('inbi-live').on('postgres_changes', { event: '*', schema: 'public', table: 'approvals' }, () => { refreshQueue(false); if (['dashboard', 'approvals'].includes(state.activeView)) renderCurrentView(); }).subscribe();
   if (state.pollingTimer) clearInterval(state.pollingTimer);
-  state.pollingTimer = setInterval(refreshQueue, 10000);
-  refreshQueue();
+  state.pollingTimer = setInterval(() => refreshQueue(false), 6000);
+  refreshQueue(true);
   navigateTo('dashboard');
 }
 
@@ -225,25 +218,49 @@ function navigateTo(v) {
   renderCurrentView();
 }
 
-async function refreshQueue() {
-  if (!state.emp) return;
-  const { data } = await applyKelas(supabase.from('approvals').select('*').order('created_at', { ascending: false }));
-  const rows = data || [];
-  state.cache.approvals = rows;
-  const feed = $('#estafet-feed');
-  if (feed) {
-    feed.innerHTML = rows.slice(0, 3).map((r) => `<div>🔔 <strong>${escapeHTML(r.maker_name || r.nama_petugas)}</strong> • ${escapeHTML(r.description || r.module_name)} ${getStatusBadge(r.status)}</div>`).join('') || '<div>Belum ada antrean berkas aktif.</div>';
-  }
+function filterQueueForActiveDesk(rows) {
   const meta = getEffectiveMeta();
-  const qCount = rows.filter((r) => {
+  return rows.filter((r) => {
     const st = (r.status || '').toUpperCase();
+    const mod = (r.module_name || '').toUpperCase();
+    const matchDiv = meta.approvalModules.includes('ALL') || meta.approvalModules.some((m) => mod.includes(m));
+    if (!matchDiv) return false;
     if (meta.group === 'BACKOFFICE') return st === 'LIVE';
     if (meta.group === 'CHECKER') return ['INAU', 'IHLD'].includes(st);
     if (meta.group === 'SUPERVISOR_ALL') return ['INAU', 'IHLD', 'LIVE'].includes(st);
     return false;
-  }).length;
+  });
+}
+
+async function refreshQueue(isInitial = false) {
+  if (!state.emp) return;
+  const { data } = await applyKelas(supabase.from('approvals').select('*').order('created_at', { ascending: false }));
+  const rows = data || [];
+  state.cache.approvals = rows;
+
+  const feed = $('#estafet-feed');
+  if (feed) {
+    feed.innerHTML = rows.slice(0, 3).map((r) => `<div>🔔 <strong>${escapeHTML(r.maker_name || r.nama_petugas)}</strong> • ${escapeHTML(r.description || r.module_name)} ${getStatusBadge(r.status)}</div>`).join('') || '<div>Belum ada antrean berkas aktif.</div>';
+  }
+
+  const myQueue = filterQueueForActiveDesk(rows);
+  const qCount = myQueue.length;
   const badge = $('#badge-approvals');
-  if (badge) { badge.textContent = qCount; badge.style.display = qCount > 0 ? 'inline-block' : 'none'; }
+  if (badge) {
+    badge.textContent = qCount;
+    badge.style.display = qCount > 0 ? 'inline-block' : 'none';
+  }
+
+  const currentIds = new Set(myQueue.map((item) => String(item.id)));
+  if (!isInitial) {
+    const newlyArrived = myQueue.filter((item) => !state.lastQueueIds.has(String(item.id)));
+    if (newlyArrived.length > 0) {
+      const top = newlyArrived[0];
+      showToast(`🔔 TUGAS MASUK KE MEJA ${getEffectiveMeta().shortName.toUpperCase()}: ${top.module_name} (${top.ref_no}) dari ${top.maker_name || top.nama_petugas}!`, 'warning');
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+  }
+  state.lastQueueIds = currentIds;
 }
 
 async function fetchAllData() {
@@ -270,9 +287,6 @@ async function renderCurrentView() {
   (map[state.activeView] || renderDashboard)(box);
 }
 
-// ============================================================================
-// MODUL 1 - 10 (RINGKAS, LENGKAP & SIAP PRAKTIKUM)
-// ============================================================================
 function renderDashboard(box) {
   const { accounts, financing, approvals, transactions } = state.cache;
   const meta = getEffectiveMeta();
@@ -280,7 +294,7 @@ function renderDashboard(box) {
   const dpkIDR = liveAcc.filter((a) => (a.currency || 'IDR') === 'IDR').reduce((s, a) => s + Number(a.balance || 0), 0);
   const dpkUSD = liveAcc.filter((a) => a.currency === 'USD').reduce((s, a) => s + Number(a.balance || 0), 0);
   const finLive = financing.filter((f) => ['LIVE', 'COMPLETED'].includes((f.status || '').toUpperCase())).reduce((s, f) => s + Number(f.principal_amount || 0), 0);
-  const pending = approvals.filter((a) => ['INAU', 'IHLD', 'LIVE'].includes((a.status || '').toUpperCase())).length;
+  const myPending = filterQueueForActiveDesk(approvals).length;
 
   box.innerHTML = `
     <div style="background:#f0fdfa;border-left:4px solid #0d9488;padding:12px 14px;border-radius:8px;margin-bottom:16px;font-size:13px;">
@@ -290,7 +304,7 @@ function renderDashboard(box) {
       <div style="background:#fff;padding:14px;border-radius:8px;border:1px solid #e2e8f0;border-left:4px solid #0d9488;"><div style="font-size:11px;color:#64748b;">TOTAL DPK IDR</div><div style="font-size:18px;font-weight:800;">${formatIDR(dpkIDR)}</div></div>
       <div style="background:#fff;padding:14px;border-radius:8px;border:1px solid #e2e8f0;border-left:4px solid #0284c7;"><div style="font-size:11px;color:#64748b;">TOTAL DPK USD</div><div style="font-size:18px;font-weight:800;">${formatUSD(dpkUSD)}</div></div>
       <div style="background:#fff;padding:14px;border-radius:8px;border:1px solid #e2e8f0;border-left:4px solid #d97706;"><div style="font-size:11px;color:#64748b;">PEMBIAYAAN LIVE</div><div style="font-size:18px;font-weight:800;">${formatIDR(finLive)}</div></div>
-      <div style="background:#fff;padding:14px;border-radius:8px;border:1px solid #e2e8f0;border-left:4px solid #dc2626;"><div style="font-size:11px;color:#64748b;">ANTREAN ESTAFET</div><div style="font-size:18px;font-weight:800;">${pending} Berkas</div></div>
+      <div style="background:#fff;padding:14px;border-radius:8px;border:1px solid #e2e8f0;border-left:4px solid #dc2626;"><div style="font-size:11px;color:#64748b;">TUGAS DI MEJA INI</div><div style="font-size:18px;font-weight:800;color:#dc2626;">${myPending} Berkas</div></div>
     </div>
     <div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #e2e8f0;overflow-x:auto;">
       <h3 style="margin:0 0 10px;font-size:15px;">Mutasi Transaksi Terakhir (${escapeHTML(getKelasLabel())})</h3>
@@ -308,21 +322,21 @@ function renderDashboard(box) {
 function renderApprovals(box) {
   const { approvals } = state.cache;
   const meta = getEffectiveMeta();
-  const isPureDosen = isDosenBase() && !isSimulatingOtherDesk();
   box.innerHTML = `<div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #e2e8f0;overflow-x:auto;">
-    <h3 style="margin:0 0 12px;font-size:16px;">Antrean Otorisasi Supervisor & Settlement Back Office</h3>
+    <h3 style="margin:0 0 12px;font-size:16px;">Antrean Otorisasi & Settlement (${escapeHTML(meta.label)})</h3>
     <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
       <thead><tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;"><th style="padding:8px;">Ref / Divisi</th><th style="padding:8px;">Uraian</th><th style="padding:8px;">Nominal</th><th style="padding:8px;">Maker</th><th style="padding:8px;">Status</th><th style="padding:8px;">Aksi Otorisasi</th></tr></thead>
       <tbody>${approvals.map((app) => {
         const st = (app.status || 'INAU').toUpperCase();
+        const mod = (app.module_name || '').toUpperCase();
         const amt = Number(app.amount) || 0;
-        const self = !isPureDosen && (app.maker_name || '').toLowerCase() === (state.emp.nama_petugas || '').toLowerCase();
-        const canCheck = !self && amt <= meta.maxLimit && ['CHECKER', 'SUPERVISOR_ALL'].includes(meta.group) && ['INAU', 'IHLD'].includes(st);
-        const canBO = ['BACKOFFICE', 'SUPERVISOR_ALL'].includes(meta.group) && st === 'LIVE';
-        return `<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:8px;"><strong>${escapeHTML(app.ref_no)}</strong><br><span style="font-size:11px;color:#0f766e;">${escapeHTML(app.module_name)}</span></td><td style="padding:8px;">${escapeHTML(app.description)}</td><td style="padding:8px;font-weight:700;">${formatIDR(amt)}</td><td style="padding:8px;">${escapeHTML(app.maker_name || app.nama_petugas)}</td><td style="padding:8px;">${getStatusBadge(st)}</td><td style="padding:8px;">
+        const matchDiv = meta.approvalModules.includes('ALL') || meta.approvalModules.some((m) => mod.includes(m));
+        const canCheck = matchDiv && amt <= meta.maxLimit && ['CHECKER', 'SUPERVISOR_ALL'].includes(meta.group) && ['INAU', 'IHLD'].includes(st);
+        const canBO = matchDiv && ['BACKOFFICE', 'SUPERVISOR_ALL'].includes(meta.group) && st === 'LIVE';
+        return `<tr style="border-bottom:1px solid #f1f5f9;${matchDiv && ['INAU', 'IHLD', 'LIVE'].includes(st) ? 'background:#fffbeb;' : ''}"><td style="padding:8px;"><strong>${escapeHTML(app.ref_no)}</strong><br><span style="font-size:11px;color:#0f766e;">${escapeHTML(app.module_name)}</span></td><td style="padding:8px;">${escapeHTML(app.description)}</td><td style="padding:8px;font-weight:700;">${formatIDR(amt)}</td><td style="padding:8px;">${escapeHTML(app.maker_name || app.nama_petugas)}</td><td style="padding:8px;">${getStatusBadge(st)}</td><td style="padding:8px;">
           ${canCheck ? `<button class="btn-ap" data-id="${app.id}" data-act="APPROVE_LIVE" style="padding:4px 7px;background:#16a34a;color:#fff;border:none;border-radius:4px;cursor:pointer;margin-right:3px;">APPROVE</button><button class="btn-ap" data-id="${app.id}" data-act="REJECT" style="padding:4px 7px;background:#dc2626;color:#fff;border:none;border-radius:4px;cursor:pointer;">REJECT</button>` : ''}
           ${canBO ? `<button class="btn-ap" data-id="${app.id}" data-act="COMPLETE_BO" style="padding:4px 8px;background:#1d4ed8;color:#fff;border:none;border-radius:4px;cursor:pointer;">COMPLETE BO</button>` : ''}
-          ${!canCheck && !canBO ? `<span style="font-size:11px;color:#64748b;">${self ? 'Four-Eyes: Dilarang approve sendiri' : (app.checker_name || 'Selesai / Divisi Lain')}</span>` : ''}
+          ${!canCheck && !canBO ? `<span style="font-size:11px;color:#64748b;">${app.checker_name ? 'Oleh: ' + escapeHTML(app.checker_name) : 'Tugas Divisi Lain'}</span>` : ''}
         </td></tr>`;
       }).join('') || '<tr><td colspan="6" style="padding:14px;text-align:center;color:#94a3b8;">Antrean kosong.</td></tr>'}</tbody>
     </table></div>`;
@@ -332,9 +346,10 @@ function renderApprovals(box) {
     const act = b.getAttribute('data-act');
     if (!app) return;
     const nextSt = { APPROVE_LIVE: 'LIVE', REJECT: 'REJECTED', COMPLETE_BO: 'COMPLETED' }[act] || 'LIVE';
-    await supabase.from('approvals').update({ status: nextSt, checker_username: getEffectiveRoleKey(), checker_name: state.emp.nama_petugas, updated_at: new Date().toISOString() }).eq('id', app.id);
+    const checkerTag = `${state.emp.nama_petugas} [${getEffectiveMeta().shortName}]`;
+    await supabase.from('approvals').update({ status: nextSt, checker_username: getEffectiveRoleKey(), checker_name: checkerTag, updated_at: new Date().toISOString() }).eq('id', app.id);
     if (app.target_table && app.record_id) {
-      const up = { status: nextSt, approved_by: state.emp.nama_petugas };
+      const up = { status: nextSt, approved_by: checkerTag };
       if (app.target_table === 'financing') up.checker_username = getEffectiveRoleKey();
       await supabase.from(app.target_table).update(up).eq('id', app.record_id);
     }
@@ -362,9 +377,9 @@ function renderApprovals(box) {
         await postJournal({ refNo: fin.contract_no, description: `Pencairan ${fin.akad} a.n ${fin.customer_name}`, debitAccount: `10401 - Pembiayaan ${fin.akad}`, creditAccount: `20101 - Rekening (${fin.account_number})`, amount: fin.principal_amount });
       }
     }
-    await writeAudit(act, 'APPROVALS', app.ref_no, `Status -> ${nextSt}`);
+    await writeAudit(act, 'APPROVALS', app.ref_no, `Otorisasi oleh ${checkerTag} -> ${nextSt}`);
     showToast(`Otorisasi berhasil: ${app.ref_no} (${nextSt})`, 'success');
-    refreshQueue();
+    await refreshQueue(true);
     renderCurrentView();
   }));
 }
@@ -390,7 +405,7 @@ function renderCifAccounts(box) {
           <select id="a-cif" required style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;"><option value="">-- Pilih CIF Nasabah --</option>${customers.map((c) => `<option value="${escapeHTML(c.cif_no)}">${escapeHTML(c.cif_no)} - ${escapeHTML(c.full_name)}</option>`).join('')}</select>
           <select id="a-prod" required style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">${SAVINGS_PRODUCTS.map((p) => `<option value="${escapeHTML(p.label)}">${escapeHTML(p.label)}</option>`).join('')}</select>
           <input type="number" id="a-dep" required value="100000" min="20000" placeholder="Setoran Awal" style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
-          <button type="submit" style="padding:9px;background:#0369a1;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Buka Rekening (Kirim INAU)</button>
+          <button type="submit" style="padding:9px;background:#0369a1;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Buka Rekening (Kirim INAU ke CS SPV)</button>
         </form>
       </div>
     </div>
@@ -408,7 +423,7 @@ function renderCifAccounts(box) {
     const full_name = $('#c-name').value.trim();
     await supabase.from('customers').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, cif_no: cif, full_name, nik: $('#c-nik').value.trim(), phone: $('#c-phone').value.trim(), address: $('#c-addr').value.trim(), slik_status: $('#c-slik').value, status: 'LIVE', created_at: new Date().toISOString() }]);
     await writeAudit('CREATE_CIF', 'CIF', cif, `CIF baru a.n ${full_name}`);
-    showToast(`CIF ${cif} berhasil dibuat!`, 'success');
+    showToast(`CIF ${cif} berhasil dibuat! Lanjutkan Pembukaan Rekening di sebelah kanan.`, 'success');
     renderCurrentView();
   });
 
@@ -421,10 +436,10 @@ function renderCifAccounts(box) {
     const dep = Number($('#a-dep').value) || 0;
     const accNo = generateAccNo(akad);
     const { data: row } = await supabase.from('accounts').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, cif_no: cust.cif_no, customer_name: cust.full_name, account_number: accNo, akad, nisbah_info: spec.nisbah, currency: spec.currency, balance: dep, status: 'INAU', created_at: new Date().toISOString() }]).select().single();
-    await supabase.from('approvals').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, maker_name: state.emp.nama_petugas, ref_no: accNo, module_name: 'PEMBUKAAN REKENING', target_table: 'accounts', record_id: row?.id || accNo, description: `Buka Rek ${akad} a.n ${cust.full_name}`, amount: dep, status: 'INAU', created_at: new Date().toISOString() }]);
+    await supabase.from('approvals').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, maker_name: `${state.emp.nama_petugas} [${getEffectiveMeta().shortName}]`, ref_no: accNo, module_name: 'PEMBUKAAN REKENING', target_table: 'accounts', record_id: row?.id || accNo, description: `Buka Rek ${akad} a.n ${cust.full_name}`, amount: dep, status: 'INAU', created_at: new Date().toISOString() }]);
     if (dep > 0) await postJournal({ refNo: accNo, description: `Setoran Awal ${accNo}`, debitAccount: '10101 - Kas Teller INBI', creditAccount: `20101 - Simpanan (${accNo})`, amount: dep, currency: spec.currency });
-    showToast(`Rekening ${accNo} terbit (INAU) ➔ dikirim ke CS SPV!`, 'success');
-    refreshQueue();
+    showToast(`Rekening ${accNo} terbit (INAU) ➔ Notif estafet dikirim ke meja CS SPV!`, 'success');
+    await refreshQueue(true);
     renderCurrentView();
   });
 
@@ -445,7 +460,7 @@ function renderTellerTransfer(box) {
         <input id="t-dst" placeholder="Rekening Tujuan (jika transfer)" style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
         <input type="number" id="t-amt" required min="10000" placeholder="Nominal" style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
         <input id="t-note" required placeholder="Berita / Keterangan" style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
-        <button type="submit" style="padding:9px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Eksekusi (INAU)</button>
+        <button type="submit" style="padding:9px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Eksekusi (Kirim INAU ke Teller SPV)</button>
       </form>
     </div>
     <div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #e2e8f0;overflow-x:auto;">
@@ -466,9 +481,9 @@ function renderTellerTransfer(box) {
     if (trxType !== 'SETOR_TUNAI' && amt > Number(src.balance)) { showToast('Saldo tidak mencukupi!', 'error'); return; }
     const refNo = generateRefNo('TRX');
     const { data: row } = await supabase.from('transactions').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ref_no: refNo, trx_type: trxType, account_number: accNo, customer_name: src.customer_name, target_account: $('#t-dst').value.trim() || null, amount: amt, currency: src.currency || 'IDR', note: $('#t-note').value.trim(), status: 'INAU', created_at: new Date().toISOString() }]).select().single();
-    await supabase.from('approvals').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, maker_name: state.emp.nama_petugas, ref_no: refNo, module_name: `TELLER - ${trxType}`, target_table: 'transactions', record_id: row.id, description: `${trxType} Rek ${accNo} (${src.customer_name})`, amount: amt, status: 'INAU', created_at: new Date().toISOString() }]);
-    showToast(`Transaksi ${refNo} dikirim ke Teller SPV (INAU)!`, 'success');
-    refreshQueue();
+    await supabase.from('approvals').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, maker_name: `${state.emp.nama_petugas} [${getEffectiveMeta().shortName}]`, ref_no: refNo, module_name: `TELLER - ${trxType}`, target_table: 'transactions', record_id: row.id, description: `${trxType} Rek ${accNo} (${src.customer_name})`, amount: amt, status: 'INAU', created_at: new Date().toISOString() }]);
+    showToast(`Transaksi ${refNo} dikirim ➔ Notif estafet masuk ke meja Teller SPV!`, 'success');
+    await refreshQueue(true);
     renderCurrentView();
   });
 }
@@ -529,7 +544,7 @@ function renderFinancing(box) {
       <input type="number" id="fn-amt" required min="1000000" value="25000000" placeholder="Plafon Pokok" style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
       <input type="number" id="fn-ten" required min="1" max="120" value="12" placeholder="Tenor (Bulan)" style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
       <input id="fn-pur" required placeholder="Tujuan & Agunan Pembiayaan" style="padding:8px;border:1px solid #cbd5e1;border-radius:6px;">
-      <button type="submit" style="padding:9px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Ajukan Pembiayaan (INAU)</button>
+      <button type="submit" style="padding:9px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Ajukan Pembiayaan (Kirim INAU ke Analyst)</button>
     </form></div>
     <div style="background:#fff;padding:16px;border-radius:8px;border:1px solid #e2e8f0;overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
@@ -549,9 +564,9 @@ function renderFinancing(box) {
     const inst = Math.round(tot / t);
     const cNo = generateRefNo('FIN');
     const { data: row } = await supabase.from('financing').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, contract_no: cNo, account_number: acc.account_number, customer_name: acc.customer_name, akad: $('#fn-akad').value, principal_amount: p, margin_amount: margin, total_repayment: tot, monthly_installment: inst, tenor_months: t, remaining_balance: tot, purpose: $('#fn-pur').value.trim(), status: 'INAU', created_at: new Date().toISOString() }]).select().single();
-    await supabase.from('approvals').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, maker_name: state.emp.nama_petugas, ref_no: cNo, module_name: 'PEMBIAYAAN SYARIAH', target_table: 'financing', record_id: row?.id || cNo, description: `Pembiayaan ${$('#fn-akad').value} a.n ${acc.customer_name}`, amount: p, status: 'INAU', created_at: new Date().toISOString() }]);
-    showToast(`Pengajuan ${cNo} dikirim ke Analyst / Komite!`, 'success');
-    refreshQueue();
+    await supabase.from('approvals').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, maker_name: `${state.emp.nama_petugas} [${getEffectiveMeta().shortName}]`, ref_no: cNo, module_name: 'PEMBIAYAAN SYARIAH', target_table: 'financing', record_id: row?.id || cNo, description: `Pembiayaan ${$('#fn-akad').value} a.n ${acc.customer_name}`, amount: p, status: 'INAU', created_at: new Date().toISOString() }]);
+    showToast(`Pengajuan ${cNo} dikirim ➔ Notif estafet masuk ke meja Financing Analyst!`, 'success');
+    await refreshQueue(true);
     renderCurrentView();
   });
 
