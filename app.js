@@ -36,7 +36,7 @@ const ROLE_CONFIG = {
 
 const STORAGE_KEY = 'bankpbsinbi_session_v15';
 let state = {
-  emp: null, activeView: 'dashboard', realtimeChannel: null, pollingTimer: null, lastQueueIds: new Set(),
+  emp: null, activeView: 'dashboard', realtimeChannel: null, pollingTimer: null, lastQueueIds: new Set(), estafetExpanded: false,
   cache: { customers: [], accounts: [], transactions: [], financing: [], approvals: [], payments: [], complaints: [], journals: [], audits: [] }
 };
 
@@ -259,6 +259,45 @@ function renderDeskSwitcherBar() {
   }));
 }
 
+function renderEstafetFeed(rows) {
+  const feed = $('#estafet-feed');
+  if (!feed) return;
+  const list = rows || state.cache.approvals || [];
+  const latest = list[0];
+  const summaryText = latest
+    ? `🔔 ${escapeHTML(latest.nama_petugas)} • ${escapeHTML(latest.description || latest.module_name)}`
+    : 'Belum ada antrean berkas aktif.';
+
+  const headerLine = `<div id="estafet-toggle-bar" role="button" tabindex="0" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;font-size:12px;font-weight:700;padding:2px 0;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+    <span style="overflow:hidden;text-overflow:ellipsis;">📡 ESTAFET (${list.length}): ${summaryText}</span>
+    <span style="flex-shrink:0;">${state.estafetExpanded ? '▲ Tutup' : '▼ Semua'}</span>
+  </div>`;
+
+  if (!state.estafetExpanded) {
+    feed.innerHTML = headerLine;
+  } else {
+    const itemsHTML = list.length
+      ? list.map((r) => `<div style="padding:5px 0;border-top:1px solid rgba(148,163,184,0.25);font-size:12px;">🔔 <strong>${escapeHTML(r.nama_petugas)}</strong> • ${escapeHTML(r.description || r.module_name)} ${getStatusBadge(r.status)}</div>`).join('')
+      : `<div style="padding:6px 0;border-top:1px solid rgba(148,163,184,0.25);font-size:12px;">Belum ada antrean berkas aktif.</div>`;
+    feed.innerHTML = `${headerLine}<div style="margin-top:6px;max-height:170px;overflow-y:auto;">${itemsHTML}</div>`;
+  }
+
+  const toggleBtn = $('#estafet-toggle-bar', feed);
+  if (toggleBtn) {
+    const toggleFn = () => {
+      state.estafetExpanded = !state.estafetExpanded;
+      renderEstafetFeed(list);
+    };
+    toggleBtn.addEventListener('click', toggleFn);
+    toggleBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleFn();
+      }
+    });
+  }
+}
+
 function applyWorkspaceUI() {
   const meta = getEffectiveMeta();
   if ($('#sb-user-name')) $('#sb-user-name').textContent = `${state.emp.nama_petugas} (${state.emp.kelas})`;
@@ -266,6 +305,7 @@ function applyWorkspaceUI() {
   if ($('#sb-user-unit')) $('#sb-user-unit').textContent = `${meta.unit} • ${getKelasLabel()}`;
   $$('[data-view]').forEach((el) => { el.style.display = meta.views.includes(el.getAttribute('data-view')) ? '' : 'none'; });
   renderDeskSwitcherBar();
+  renderEstafetFeed(state.cache.approvals);
 }
 
 function enterAppShell() {
@@ -307,8 +347,7 @@ async function refreshQueue(isInitial = false) {
   const rows = data || [];
   state.cache.approvals = rows;
 
-  const feed = $('#estafet-feed');
-  if (feed) feed.innerHTML = rows.slice(0, 3).map((r) => `<div>🔔 <strong>${escapeHTML(r.nama_petugas)}</strong> • ${escapeHTML(r.description || r.module_name)} ${getStatusBadge(r.status)}</div>`).join('') || '<div>Belum ada antrean berkas aktif.</div>';
+  renderEstafetFeed(rows);
 
   const myQueue = filterQueueForActiveDesk(rows);
   const qCount = myQueue.length;
