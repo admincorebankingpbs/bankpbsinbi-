@@ -1,5 +1,5 @@
 // ============================================================================
-// PT BANK PBS INBI SYARIAH (bankpbsinbi) - CORE BANKING SYARIAH (FULL PRAKTIKUM)
+// PT BANK PBS INBI SYARIAH (bankpbsinbi) - CORE BANKING SYARIAH (ALL-IN-ONE)
 // ============================================================================
 const SUPABASE_URL = 'https://dyauujhoxgkjyqlknezn.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_QBwV8Oc-e13nElI4MpcJ_Q_L9doXUiC';
@@ -36,7 +36,7 @@ const ROLE_CONFIG = {
   dosen: { shortName: 'Dosen (All)', label: 'Dosen / Supervisor Lab', unit: 'Pengawas Praktikum Perbankan Syariah', group: 'SUPERVISOR_ALL', approvalModules: ['ALL'], views: ALL_VIEWS, maxLimit: Infinity, jobDesc: 'Super-Control Praktikum: Memantau seluruh kelas & semua divisi sekaligus.' }
 };
 
-const STORAGE_KEY = 'bankpbsinbi_session_v11';
+const STORAGE_KEY = 'bankpbsinbi_session_v12';
 let state = {
   emp: null, activeView: 'dashboard', realtimeChannel: null, pollingTimer: null, lastQueueIds: new Set(),
   cache: { customers: [], accounts: [], transactions: [], financing: [], approvals: [], payments: [], complaints: [], journals: [], audits: [] }
@@ -82,17 +82,38 @@ function showToast(msg, type = 'info') {
   setTimeout(() => el.remove(), 5000);
 }
 
-// Helper insert aman: otomatis menyesuaikan kolom jika schema tabel Supabase berbeda
-async function safeInsert(table, fullPayload, corePayload, returnRow = false) {
-  let q1 = supabase.from(table).insert([fullPayload]);
-  if (returnRow) q1 = q1.select().single();
-  const res1 = await q1;
-  if (!res1.error) return res1;
+// Helper insert cerdas: otomatis membuang kolom jika nama kolom tidak ada di tabel Supabase
+async function safeInsert(table, fullPayload, returnRow = false) {
+  let payload = { ...fullPayload };
+  for (let i = 0; i < 20; i++) {
+    let q = supabase.from(table).insert([payload]);
+    if (returnRow) q = q.select().single();
+    const res = await q;
+    if (!res.error) return res;
+    const match = res.error.message.match(/Could not find the '([^']+)' column/);
+    if (match && match[1] && Object.prototype.hasOwnProperty.call(payload, match[1])) {
+      delete payload[match[1]];
+      continue;
+    }
+    return res;
+  }
+  return { error: { message: 'Gagal menyesuaikan skema kolom tabel.' } };
+}
 
-  // Fallback ke corePayload jika ada kolom tambahan yang belum ada di tabel Supabase
-  let q2 = supabase.from(table).insert([corePayload]);
-  if (returnRow) q2 = q2.select().single();
-  return await q2;
+// Helper update cerdas: otomatis membuang kolom yang tidak ada di tabel Supabase
+async function safeUpdate(table, idVal, fullPayload) {
+  let payload = { ...fullPayload };
+  for (let i = 0; i < 15; i++) {
+    const res = await supabase.from(table).update(payload).eq('id', idVal);
+    if (!res.error) return res;
+    const match = res.error.message.match(/Could not find the '([^']+)' column/);
+    if (match && match[1] && Object.prototype.hasOwnProperty.call(payload, match[1])) {
+      delete payload[match[1]];
+      continue;
+    }
+    return res;
+  }
+  return { error: { message: 'Gagal update data tabel.' } };
 }
 
 function printDocumentWindow({ title, docNo, status, customer = '-', account = '-', product = '-', amount = 0, currency = 'IDR', rows = [], tableHeaders = [], tableRows = [] }) {
@@ -131,7 +152,7 @@ const getKelasLabel = () => (!state.emp ? '-' : (state.emp.kelas === 'ALL' ? 'SE
 async function writeAudit(action, mod, refId, details) {
   if (!state.emp) return;
   try {
-    await supabase.from('audit_log').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, username: state.emp.username, role: isSimulatingOtherDesk() ? `${state.emp.role}[meja:${getEffectiveRoleKey()}]` : state.emp.role, action, module: mod, ref_id: refId || '-', details, created_at: new Date().toISOString() }]);
+    await safeInsert('audit_log', { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, username: state.emp.username, role: isSimulatingOtherDesk() ? `${state.emp.role}[meja:${getEffectiveRoleKey()}]` : state.emp.role, action, module: mod, ref_id: refId || '-', details, created_at: new Date().toISOString() }, false);
   } catch {}
 }
 
@@ -139,10 +160,8 @@ async function postJournal({ refNo, description, debitAccount, creditAccount, am
   const amt = Number(amount) || 0;
   if (!state.emp || amt <= 0) return;
   const now = new Date().toISOString();
-  await supabase.from('journal_entries').insert([
-    { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ref_no: refNo, description, account_code: debitAccount.split(' - ')[0], account_name: debitAccount, debit: amt, credit: 0, currency, created_at: now },
-    { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ref_no: refNo, description, account_code: creditAccount.split(' - ')[0], account_name: creditAccount, debit: 0, credit: amt, currency, created_at: now }
-  ]);
+  await safeInsert('journal_entries', { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ref_no: refNo, description, account_code: debitAccount.split(' - ')[0], account_name: debitAccount, debit: amt, credit: 0, currency, created_at: now }, false);
+  await safeInsert('journal_entries', { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ref_no: refNo, description, account_code: creditAccount.split(' - ')[0], account_name: creditAccount, debit: 0, credit: amt, currency, created_at: now }, false);
 }
 
 async function handleLogin(e) {
@@ -386,15 +405,11 @@ function renderApprovals(box) {
     const nextSt = { APPROVE_LIVE: 'LIVE', REJECT: 'REJECTED', COMPLETE_BO: 'COMPLETED' }[act] || 'LIVE';
     const checkerTag = `${state.emp.nama_petugas} [${getEffectiveMeta().shortName}]`;
 
-    let { error: errUp } = await supabase.from('approvals').update({ status: nextSt, checker_username: getEffectiveRoleKey(), checker_name: checkerTag }).eq('id', app.id);
-    if (errUp) {
-      const retry = await supabase.from('approvals').update({ status: nextSt }).eq('id', app.id);
-      if (retry.error) { showToast(`Gagal otorisasi: ${retry.error.message}`, 'error'); return; }
-    }
+    const { error: errUp } = await safeUpdate('approvals', app.id, { status: nextSt, checker_username: getEffectiveRoleKey(), checker_name: checkerTag });
+    if (errUp) { showToast(`Gagal otorisasi: ${errUp.message}`, 'error'); return; }
 
     if (app.target_table && app.record_id) {
-      const { error: errT } = await supabase.from(app.target_table).update({ status: nextSt, approved_by: checkerTag }).eq('id', app.record_id);
-      if (errT) await supabase.from(app.target_table).update({ status: nextSt }).eq('id', app.record_id);
+      await safeUpdate(app.target_table, app.record_id, { status: nextSt, approved_by: checkerTag, checker_username: getEffectiveRoleKey() });
     }
 
     if (act === 'APPROVE_LIVE' && app.target_table === 'transactions') {
@@ -404,11 +419,11 @@ function renderApprovals(box) {
       const amt = Number(trx?.amount || 0);
       if (trx && src) {
         if (trx.trx_type === 'SETOR_TUNAI') {
-          await supabase.from('accounts').update({ balance: Number(src.balance) + amt }).eq('id', src.id);
+          await safeUpdate('accounts', src.id, { balance: Number(src.balance) + amt });
           await postJournal({ refNo: trx.ref_no, description: `Setor Tunai ${src.account_number}`, debitAccount: '10101 - Kas Teller INBI', creditAccount: `20101 - Simpanan (${src.account_number})`, amount: amt, currency: trx.currency });
         } else {
-          await supabase.from('accounts').update({ balance: Math.max(0, Number(src.balance) - amt) }).eq('id', src.id);
-          if (dst) await supabase.from('accounts').update({ balance: Number(dst.balance) + amt }).eq('id', dst.id);
+          await safeUpdate('accounts', src.id, { balance: Math.max(0, Number(src.balance) - amt) });
+          if (dst) await safeUpdate('accounts', dst.id, { balance: Number(dst.balance) + amt });
           await postJournal({ refNo: trx.ref_no, description: `${trx.trx_type} ${src.account_number}`, debitAccount: `20101 - Simpanan (${src.account_number})`, creditAccount: dst ? `20102 - Simpanan (${dst.account_number})` : '10101 - Kas / Kliring BI', amount: amt, currency: trx.currency });
         }
       }
@@ -418,7 +433,7 @@ function renderApprovals(box) {
       const fin = state.cache.financing.find((f) => String(f.id) === String(app.record_id));
       const acc = fin ? state.cache.accounts.find((a) => a.account_number === fin.account_number) : null;
       if (fin && acc) {
-        await supabase.from('accounts').update({ balance: Number(acc.balance) + Number(fin.principal_amount) }).eq('id', acc.id);
+        await safeUpdate('accounts', acc.id, { balance: Number(acc.balance) + Number(fin.principal_amount) });
         await postJournal({ refNo: fin.contract_no, description: `Pencairan ${fin.akad} a.n ${fin.customer_name}`, debitAccount: `10401 - Pembiayaan ${fin.akad}`, creditAccount: `20101 - Rekening (${fin.account_number})`, amount: fin.principal_amount });
       }
     }
@@ -473,7 +488,7 @@ function renderCifAccounts(box) {
         <div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:10px;">
           <div style="font-size:12px;font-weight:700;color:#0f766e;margin-bottom:6px;">Data Master CIF Nasabah (${customers.length}):</div>
           <div style="max-height:170px;overflow-y:auto;font-size:12px;">
-            ${customers.map((c) => `<div style="padding:6px;border-bottom:1px solid #f1f5f9;"><strong>${escapeHTML(c.cif_no)}</strong> • ${escapeHTML(c.full_name)}<br><span style="color:#64748b;">Ibu Kandung: ${escapeHTML(c.mother_name || '-')} | HP: ${escapeHTML(c.phone || '-')}</span></div>`).join('') || '<div style="color:#94a3b8;">Belum ada CIF. Isi form di sebelah kiri dulu.</div>'}
+            ${customers.map((c) => `<div style="padding:6px;border-bottom:1px solid #f1f5f9;"><strong>${escapeHTML(c.cif_no)}</strong> • ${escapeHTML(c.full_name)}<br><span style="color:#64748b;">Ibu: ${escapeHTML(c.mother_name || '-')} | HP: ${escapeHTML(c.phone || '-')}</span></div>`).join('') || '<div style="color:#94a3b8;">Belum ada CIF. Isi form di sebelah kiri dulu.</div>'}
           </div>
         </div>
       </div>
@@ -495,23 +510,29 @@ function renderCifAccounts(box) {
     const marital = $('#c-marital').value;
     const job = $('#c-job').value.trim();
     const source = $('#c-source').value;
-    const addrDetail = `${$('#c-addr').value.trim()} | Ibu Kandung: ${mother_name} | TTL: ${dob} | Status: ${marital} | Pekerjaan: ${job} | ${source}`;
+    const addr = $('#c-addr').value.trim();
+    const fullSummary = `${addr} | Ibu Kandung: ${mother_name} | TTL: ${dob} | Status: ${marital} | Pekerjaan: ${job} | ${source}`;
 
-    const corePayload = {
+    const cifPayload = {
       kelas: state.emp.kelas,
       nama_petugas: state.emp.nama_petugas,
       cif_no: cif,
       full_name,
+      mother_name,
       nik: $('#c-nik').value.trim(),
       phone: $('#c-phone').value.trim(),
-      address: addrDetail,
+      birth_info: dob,
+      marital_status: marital,
+      occupation: job,
+      fund_source: source,
+      address: fullSummary,
+      alamat: fullSummary,
       slik_status: $('#c-slik').value,
       status: 'LIVE',
       created_at: new Date().toISOString()
     };
-    const fullPayload = { ...corePayload, mother_name, birth_info: dob, marital_status: marital, occupation: job, fund_source: source };
 
-    const { error } = await safeInsert('customers', fullPayload, corePayload, false);
+    const { error } = await safeInsert('customers', cifPayload, false);
     if (error) {
       showToast(`Gagal simpan CIF: ${error.message}`, 'error');
       return;
@@ -530,25 +551,26 @@ function renderCifAccounts(box) {
     const dep = Number($('#a-dep').value) || 0;
     const accNo = generateAccNo(akad);
 
-    const accCore = {
+    const accPayload = {
       kelas: state.emp.kelas,
       nama_petugas: state.emp.nama_petugas,
       cif_no: cust.cif_no,
       customer_name: cust.full_name,
       account_number: accNo,
       akad,
+      nisbah_info: spec.nisbah,
       currency: spec.currency,
       balance: dep,
       status: 'INAU',
       created_at: new Date().toISOString()
     };
-    const { data: row, error: errAcc } = await safeInsert('accounts', { ...accCore, nisbah_info: spec.nisbah }, accCore, true);
+    const { data: row, error: errAcc } = await safeInsert('accounts', accPayload, true);
     if (errAcc) {
       showToast(`Gagal buka rekening: ${errAcc.message}`, 'error');
       return;
     }
 
-    const appCore = {
+    const appPayload = {
       kelas: state.emp.kelas,
       nama_petugas: `${state.emp.nama_petugas} [${getEffectiveMeta().shortName}]`,
       ref_no: accNo,
@@ -560,7 +582,7 @@ function renderCifAccounts(box) {
       status: 'INAU',
       created_at: new Date().toISOString()
     };
-    const { error: errApp } = await safeInsert('approvals', appCore, appCore, false);
+    const { error: errApp } = await safeInsert('approvals', appPayload, false);
     if (errApp) {
       showToast(`Rekening dibuat, tapi gagal masuk antrean otorisasi: ${errApp.message}`, 'error');
       return;
@@ -575,7 +597,7 @@ function renderCifAccounts(box) {
   $$('.btn-rk', box).forEach((b) => b.addEventListener('click', () => {
     const a = state.cache.accounts.find((x) => x.account_number === b.getAttribute('data-acc'));
     const c = a ? state.cache.customers.find((x) => x.cif_no === a.cif_no) : null;
-    if (a) printDocumentWindow({ title: 'BUKTI KEPEMILIKAN REKENING / REKENING KORAN', docNo: a.account_number, status: a.status, customer: a.customer_name, account: a.account_number, product: a.akad, amount: a.balance, currency: a.currency, rows: [{ label: 'Nomor CIF', value: a.cif_no }, { label: 'Ibu Kandung / KYC', value: c?.mother_name || c?.address || '-' }, { label: 'Ketentuan Nisbah', value: a.nisbah_info || '-' }] });
+    if (a) printDocumentWindow({ title: 'BUKTI KEPEMILIKAN REKENING / REKENING KORAN', docNo: a.account_number, status: a.status, customer: a.customer_name, account: a.account_number, product: a.akad, amount: a.balance, currency: a.currency, rows: [{ label: 'Nomor CIF', value: a.cif_no }, { label: 'Ibu Kandung / KYC', value: c?.mother_name || c?.address || c?.alamat || '-' }, { label: 'Ketentuan Nisbah', value: a.nisbah_info || '-' }] });
   }));
 }
 
@@ -611,12 +633,12 @@ function renderTellerTransfer(box) {
     if (trxType !== 'SETOR_TUNAI' && amt > Number(src.balance)) { showToast('Saldo tidak mencukupi!', 'error'); return; }
     const refNo = generateRefNo('TRX');
 
-    const trxCore = { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ref_no: refNo, trx_type: trxType, account_number: accNo, customer_name: src.customer_name, target_account: $('#t-dst').value.trim() || null, amount: amt, currency: src.currency || 'IDR', note: $('#t-note').value.trim(), status: 'INAU', created_at: new Date().toISOString() };
-    const { data: row, error } = await safeInsert('transactions', trxCore, trxCore, true);
+    const trxPayload = { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ref_no: refNo, trx_type: trxType, account_number: accNo, customer_name: src.customer_name, target_account: $('#t-dst').value.trim() || null, amount: amt, currency: src.currency || 'IDR', note: $('#t-note').value.trim(), status: 'INAU', created_at: new Date().toISOString() };
+    const { data: row, error } = await safeInsert('transactions', trxPayload, true);
     if (error) { showToast(`Gagal simpan transaksi: ${error.message}`, 'error'); return; }
 
-    const appCore = { kelas: state.emp.kelas, nama_petugas: `${state.emp.nama_petugas} [${getEffectiveMeta().shortName}]`, ref_no: refNo, module_name: `TELLER - ${trxType}`, target_table: 'transactions', record_id: String(row.id), description: `${trxType} Rek ${accNo} (${src.customer_name})`, amount: amt, status: 'INAU', created_at: new Date().toISOString() };
-    await safeInsert('approvals', appCore, appCore, false);
+    const appPayload = { kelas: state.emp.kelas, nama_petugas: `${state.emp.nama_petugas} [${getEffectiveMeta().shortName}]`, ref_no: refNo, module_name: `TELLER - ${trxType}`, target_table: 'transactions', record_id: String(row.id), description: `${trxType} Rek ${accNo} (${src.customer_name})`, amount: amt, status: 'INAU', created_at: new Date().toISOString() };
+    await safeInsert('approvals', appPayload, false);
     showToast(`Transaksi ${refNo} dikirim ke meja Teller SPV!`, 'success');
     await refreshQueue(true);
     renderCurrentView();
@@ -641,8 +663,8 @@ function renderPaymentQris(box) {
     const amt = Number($('#p-amt').value) || 0;
     if (!acc || amt > Number(acc.balance)) { showToast('Saldo tidak cukup!', 'error'); return; }
     const refNo = generateRefNo('PAY');
-    await supabase.from('accounts').update({ balance: Number(acc.balance) - amt }).eq('id', acc.id);
-    await supabase.from('payments').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ref_no: refNo, channel: $('#p-ch').value, account_number: acc.account_number, biller_id: $('#p-id').value.trim(), amount: amt, status: 'LIVE', created_at: new Date().toISOString() }]);
+    await safeUpdate('accounts', acc.id, { balance: Number(acc.balance) - amt });
+    await safeInsert('payments', { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ref_no: refNo, channel: $('#p-ch').value, account_number: acc.account_number, biller_id: $('#p-id').value.trim(), amount: amt, status: 'LIVE', created_at: new Date().toISOString() }, false);
     await postJournal({ refNo, description: `Pembayaran ${$('#p-ch').value}`, debitAccount: `20101 - Simpanan (${acc.account_number})`, creditAccount: '20301 - Titipan QRIS/VA INBI', amount: amt });
     showToast(`Pembayaran ${refNo} berhasil!`, 'success');
     renderCurrentView();
@@ -666,7 +688,7 @@ function renderCardSdb(box) {
   $('#f-cmp')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const tkt = generateRefNo('TKT');
-    await supabase.from('complaints').insert([{ kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ticket_no: tkt, customer_name: $('#cm-name').value.trim(), category: $('#cm-cat').value, description: $('#cm-desc').value.trim(), status: 'OPEN', created_at: new Date().toISOString() }]);
+    await safeInsert('complaints', { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, ticket_no: tkt, customer_name: $('#cm-name').value.trim(), category: $('#cm-cat').value, description: $('#cm-desc').value.trim(), status: 'OPEN', created_at: new Date().toISOString() }, false);
     showToast(`Tiket ${tkt} berhasil dibuat!`, 'success');
     renderCurrentView();
   });
@@ -702,12 +724,12 @@ function renderFinancing(box) {
     const inst = Math.round(tot / t);
     const cNo = generateRefNo('FIN');
 
-    const finCore = { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, contract_no: cNo, account_number: acc.account_number, customer_name: acc.customer_name, akad: $('#fn-akad').value, principal_amount: p, margin_amount: margin, total_repayment: tot, monthly_installment: inst, tenor_months: t, remaining_balance: tot, purpose: $('#fn-pur').value.trim(), status: 'INAU', created_at: new Date().toISOString() };
-    const { data: row, error } = await safeInsert('financing', finCore, finCore, true);
+    const finPayload = { kelas: state.emp.kelas, nama_petugas: state.emp.nama_petugas, contract_no: cNo, account_number: acc.account_number, customer_name: acc.customer_name, akad: $('#fn-akad').value, principal_amount: p, margin_amount: margin, total_repayment: tot, monthly_installment: inst, tenor_months: t, remaining_balance: tot, purpose: $('#fn-pur').value.trim(), status: 'INAU', created_at: new Date().toISOString() };
+    const { data: row, error } = await safeInsert('financing', finPayload, true);
     if (error) { showToast(`Gagal ajukan pembiayaan: ${error.message}`, 'error'); return; }
 
-    const appCore = { kelas: state.emp.kelas, nama_petugas: `${state.emp.nama_petugas} [${getEffectiveMeta().shortName}]`, ref_no: cNo, module_name: 'PEMBIAYAAN SYARIAH', target_table: 'financing', record_id: String(row?.id || cNo), description: `Pembiayaan ${$('#fn-akad').value} a.n ${acc.customer_name}`, amount: p, status: 'INAU', created_at: new Date().toISOString() };
-    await safeInsert('approvals', appCore, appCore, false);
+    const appPayload = { kelas: state.emp.kelas, nama_petugas: `${state.emp.nama_petugas} [${getEffectiveMeta().shortName}]`, ref_no: cNo, module_name: 'PEMBIAYAAN SYARIAH', target_table: 'financing', record_id: String(row?.id || cNo), description: `Pembiayaan ${$('#fn-akad').value} a.n ${acc.customer_name}`, amount: p, status: 'INAU', created_at: new Date().toISOString() };
+    await safeInsert('approvals', appPayload, false);
     showToast(`Pengajuan ${cNo} dikirim ke meja Financing Analyst!`, 'success');
     await refreshQueue(true);
     renderCurrentView();
@@ -725,7 +747,7 @@ function renderFinancing(box) {
     if (rem <= 0) { showToast('Pembiayaan sudah lunas!', 'info'); return; }
     const pay = Math.min(Number(f.monthly_installment), rem);
     const nextRem = Math.max(0, rem - pay);
-    await supabase.from('financing').update({ remaining_balance: nextRem, status: nextRem === 0 ? 'COMPLETED' : f.status }).eq('id', f.id);
+    await safeUpdate('financing', f.id, { remaining_balance: nextRem, status: nextRem === 0 ? 'COMPLETED' : f.status });
     await postJournal({ refNo: generateRefNo('ANG'), description: `Angsuran ${f.contract_no}`, debitAccount: '10101 - Kas / Rekening Nasabah', creditAccount: `10401 - Piutang ${f.akad}`, amount: pay });
     showToast(`Angsuran ${formatIDR(pay)} terbayar. Sisa: ${formatIDR(nextRem)}`, 'success');
     renderCurrentView();
@@ -749,7 +771,7 @@ function renderWealthZiswaf(box) {
     const amt = Number($('#w-amt').value) || 0;
     if (!acc || amt > Number(acc.balance)) { showToast('Saldo tidak cukup!', 'error'); return; }
     const refNo = generateRefNo('WLT');
-    await supabase.from('accounts').update({ balance: Number(acc.balance) - amt }).eq('id', acc.id);
+    await safeUpdate('accounts', acc.id, { balance: Number(acc.balance) - amt });
     await postJournal({ refNo, description: `${$('#w-prod').value} (${$('#w-note').value})`, debitAccount: `20101 - Simpanan (${acc.account_number})`, creditAccount: '20401 - Dana ZISWAF & Sukuk INBI', amount: amt });
     showToast(`Transaksi ${refNo} berhasil!`, 'success');
     renderCurrentView();
