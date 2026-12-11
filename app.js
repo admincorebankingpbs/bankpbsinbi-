@@ -222,8 +222,7 @@ let state = {
   }
 };
 
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const $ = (sel, root = document) => root.querySelector(sel); const $\$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
 function getEffectiveRoleKey() {
   if (!state.emp) return 'cs';
@@ -313,7 +312,6 @@ function getStatusBadge(status) {
   const style = map[s] || 'background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;';
   return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;${style}">${escapeHTML(s)}</span>`;
 }
-
 function getNextStepGuidance(moduleName, status, amount = 0) {
   const mod = (moduleName || '').toUpperCase();
   const st = (status || 'INAU').toUpperCase();
@@ -358,7 +356,7 @@ function isApprovalRelevantToEffectiveRole(app) {
 }
 
 function showToast(message, type = 'info') {
-  const container = $('#toast-container');
+  const container = \$('#toast-container');
   if (!container) return;
   const colors = { success: '#065f46', error: '#991b1b', warning: '#92400e', info: '#1e3a8a' };
   const bgColors = { success: '#ecfdf5', error: '#fef2f2', warning: '#fffbeb', info: '#eff6ff' };
@@ -465,7 +463,7 @@ function clearSession() {
 }
 
 function showLoginError(msg) {
-  const errorBox = $('#login-error');
+  const errorBox = \$('#login-error');
   if (errorBox) {
     errorBox.textContent = msg;
     errorBox.classList.remove('hidden');
@@ -476,7 +474,7 @@ function showLoginError(msg) {
 }
 
 function hideLoginError() {
-  const errorBox = $('#login-error');
+  const errorBox = \$('#login-error');
   if (errorBox) {
     errorBox.textContent = '';
     errorBox.classList.add('hidden');
@@ -488,10 +486,10 @@ async function handleLogin(e) {
   e.preventDefault();
   hideLoginError();
 
-  const username = ($('#login-username')?.value || '').trim().toLowerCase();
-  const password = ($('#login-password')?.value || '').trim();
-  const kelasRaw = ($('#login-kelas')?.value || '').trim().toUpperCase();
-  const petugas = ($('#login-petugas')?.value || '').trim();
+  const username = (\$('#login-username')?.value || '').trim().toLowerCase();
+  const password = (\$('#login-password')?.value || '').trim();
+  const kelasRaw = (\$('#login-kelas')?.value || '').trim().toUpperCase();
+  const petugas = (\$('#login-petugas')?.value || '').trim();
 
   if (!username || !password || !kelasRaw || !petugas) {
     showLoginError('Semua kolom wajib diisi (Role Meja, Kode Kelas, Nama Petugas, dan Kata Sandi).');
@@ -503,7 +501,7 @@ async function handleLogin(e) {
     return;
   }
 
-  const submitBtn = $('#btn-login') || $('#login-form button[type="submit"]');
+  const submitBtn = $('#btn-login') \vert{}\vert{} $('#login-form button[type="submit"]');
   if (submitBtn) {
     submitBtn.disabled = true;
     submitBtn.textContent = 'Memverifikasi Akses...';
@@ -560,8 +558,8 @@ async function handleLogin(e) {
 function handleLogout() {
   if (state.emp) writeAuditLog('LOGOUT', 'AUTH', state.emp.username, 'Keluar dari sesi praktikum');
   clearSession();
-  const appShell = $('#app-shell');
-  const loginScreen = $('#login-screen');
+  const appShell = \$('#app-shell');
+  const loginScreen = \$('#login-screen');
   if (appShell) {
     appShell.classList.add('hidden');
     appShell.style.display = 'none';
@@ -574,39 +572,9 @@ function handleLogout() {
 }
 
 function renderDosenSwitcherBar() {
-  const bar = $('#dosen-switcher-bar');
-  const btnWrap = $('#dosen-role-buttons');
-  const activeLbl = $('#dosen-active-demo-label');
-  if (!bar || !btnWrap) return;
-
-  if (!isDosenBase()) {
-    bar.classList.add('hidden');
-    bar.style.display = 'none';
-    return;
-  }
-
-  bar.classList.remove('hidden');
-  bar.style.display = 'block';
-
-  const currentSim = getEffectiveRoleKey();
-  const currentMeta = getEffectiveMeta();
-  if (activeLbl) {
-    activeLbl.textContent = currentSim === 'dosen' ? 'Mode Aktif: DOSEN (Super-View Semua Divisi)' : `Mode Peragaan: ${currentMeta.label}`;
-  }
-
-  const orderedRoles = ['dosen', 'cs', 'csspv', 'teller', 'tellerspv', 'funding', 'ao', 'analyst', 'financing', 'collection', 'bmgr', 'backoffice', 'boh', 'ico', 'bosm', 'bm'];
-
-  btnWrap.innerHTML = orderedRoles.map((rKey) => {
-    const meta = ROLE_CONFIG[rKey];
-    const isActive = currentSim === rKey;
-    const bg = isActive ? '#0f766e' : (rKey === 'dosen' ? '#854d0e' : '#ffffff');
-    const color = isActive || rKey === 'dosen' ? '#ffffff' : '#1e293b';
-    const border = isActive ? '2px solid #0f766e' : '1px solid #cbd5e1';
-
-    return `<button type="button" class="btn-dosen-switch" data-role="${rKey}" style="padding:4px 9px;border-radius:5px;font-size:11.5px;font-weight:700;cursor:pointer;background:${bg};color:${color};border:${border};">${rKey === 'dosen' ? '★ Mode Dosen (All)' : escapeHTML(meta.shortName)}</button>`;
-  }).join('');
-
-  $$('.btn-dosen-switch', btnWrap).forEach((btn) => {
+  const bar = \$('#dosen-switcher-bar');
+  const btnWrap = \$('#dosen-role-buttons');
+  const activeLbl = $('#dosen-active-demo-label'); if (!bar \vert{}\vert{} !btnWrap) return;    if (!isDosenBase()) { bar.classList.add('hidden'); bar.style.display = 'none'; return; }    bar.classList.remove('hidden'); bar.style.display = 'block';    const currentSim = getEffectiveRoleKey(); const currentMeta = getEffectiveMeta(); if (activeLbl) { activeLbl.textContent = currentSim === 'dosen' ? 'Mode Aktif: DOSEN (Super-View Semua Divisi)' : `Mode Peragaan: ${currentMeta.label}`; }    const orderedRoles = ['dosen', 'cs', 'csspv', 'teller', 'tellerspv', 'funding', 'ao', 'analyst', 'financing', 'collection', 'bmgr', 'backoffice', 'boh', 'ico', 'bosm', 'bm'];    btnWrap.innerHTML = orderedRoles.map((rKey) => { const meta = ROLE_CONFIG[rKey]; const isActive = currentSim === rKey; const bg = isActive ? '#0f766e' : (rKey === 'dosen' ? '#854d0e' : '#ffffff'); const color = isActive \vert{}\vert{} rKey === 'dosen' ? '#ffffff' : '#1e293b'; const border = isActive ? '2px solid #0f766e' : '1px solid #cbd5e1';      return `<button type="button" class="btn-dosen-switch" data-role="${rKey}" style="padding:4px 9px;border-radius:5px;font-size:11.5px;font-weight:700;cursor:pointer;background:${bg};color:${color};border:${border};">${rKey === 'dosen' ? '★ Mode Dosen (All)' : escapeHTML(meta.shortName)}</button>`; }).join('');    $\$('.btn-dosen-switch', btnWrap).forEach((btn) => {
     btn.addEventListener('click', () => switchDosenSimulatedRole(btn.getAttribute('data-role')));
   });
 }
@@ -630,9 +598,7 @@ function applyRoleWorkspaceUI() {
 
   if ($('#sb-user-name')) $('#sb-user-name').textContent = `${emp.nama_petugas} (${emp.kelas})`;
   if ($('#sb-user-role')) $('#sb-user-role').textContent = isSimulatingOtherDesk() ? `[DEMO] ${effMeta.label}` : effMeta.label;
-  if ($('#sb-user-unit')) $('#sb-user-unit').textContent = `${effMeta.unit} • ${getActiveKelasLabel()}`;
-
-  $$('[data-view]').forEach((navEl) => {
+  if (\$('#sb-user-unit')) $('#sb-user-unit').textContent = `${effMeta.unit} • ${getActiveKelasLabel()}`;    $\$('[data-view]').forEach((navEl) => {
     navEl.style.display = effMeta.views.includes(navEl.getAttribute('data-view')) ? '' : 'none';
   });
 
@@ -640,40 +606,15 @@ function applyRoleWorkspaceUI() {
 }
 
 function enterAppShell() {
-  const loginScreen = $('#login-screen');
-  const appShell = $('#app-shell');
-  if (loginScreen) {
-    loginScreen.classList.add('hidden');
-    loginScreen.style.display = 'none';
-  }
-  if (appShell) {
-    appShell.classList.remove('hidden');
-    appShell.style.display = '';
-  }
-
-  applyRoleWorkspaceUI();
-  setupRealtimeApprovals();
-  checkIncomingJobs(true);
-  navigateTo(state.activeView || 'dashboard');
-}
-
-function navigateTo(viewName) {
-  if (!state.emp) return;
-  const effMeta = getEffectiveMeta();
-  if (!effMeta.views.includes(viewName)) {
-    showToast(`Akses Dibatasi: Modul ini di luar wewenang meja ${effMeta.label}.`, 'warning');
-    viewName = 'dashboard';
-  }
-  state.activeView = viewName;
-  $$('[data-view]').forEach((el) => {
+  const loginScreen = \$('#login-screen');
+  const appShell = $('#app-shell'); if (loginScreen) { loginScreen.classList.add('hidden'); loginScreen.style.display = 'none'; } if (appShell) { appShell.classList.remove('hidden'); appShell.style.display = ''; }    applyRoleWorkspaceUI(); setupRealtimeApprovals(); checkIncomingJobs(true); navigateTo(state.activeView \vert{}\vert{} 'dashboard'); }  function navigateTo(viewName) { if (!state.emp) return; const effMeta = getEffectiveMeta(); if (!effMeta.views.includes(viewName)) { showToast(`Akses Dibatasi: Modul ini di luar wewenang meja ${effMeta.label}.`, 'warning'); viewName = 'dashboard'; } state.activeView = viewName; $\$('[data-view]').forEach((el) => {
     el.classList.toggle('active', el.getAttribute('data-view') === viewName);
   });
   renderCurrentView();
 }
-
 function updateLiveEstafetBar(approvalsList) {
-  const feedEl = $('#estafet-feed');
-  const clockEl = $('#estafet-clock');
+  const feedEl = \$('#estafet-feed');
+  const clockEl = \$('#estafet-clock');
   if (!feedEl) return;
 
   if (clockEl) clockEl.textContent = `Update: ${formatTimeOnlyWIB(new Date().toISOString())} WIB`;
@@ -739,7 +680,7 @@ async function checkIncomingJobs(isInitial = false) {
       return false;
     });
 
-    const badge = $('#badge-approvals');
+    const badge = \$('#badge-approvals');
     if (badge) {
       badge.textContent = myQueue.length;
       badge.style.display = myQueue.length > 0 ? 'inline-block' : 'none';
@@ -761,300 +702,8 @@ async function fetchClassData() {
     applyKelasFilter(supabase.from('transactions').select('*').order('created_at', { ascending: false })),
     applyKelasFilter(supabase.from('financing').select('*').order('created_at', { ascending: false })),
     applyKelasFilter(supabase.from('approvals').select('*').order('created_at', { ascending: false })),
-    applyKelasFilter(supabase.from('payments').select('*').order('created_at', { ascending: false })),
-    applyKelasFilter(supabase.from('complaints').select('*').order('created_at', { ascending: false })),
-    applyKelasFilter(supabase.from('journal_entries').select('*').order('created_at', { ascending: false })),
-    applyKelasFilter(supabase.from('audit_log').select('*').order('created_at', { ascending: false }).limit(100))
-  ]);
-
-  state.cache.customers = custRes.data || [];
-  state.cache.accounts = accRes.data || [];
-  state.cache.transactions = trxRes.data || [];
-  state.cache.financing = finRes.data || [];
-  state.cache.approvals = appRes.data || [];
-  state.cache.payments = payRes.data || [];
-  state.cache.complaints = compRes.data || [];
-  state.cache.journals = jrnRes.data || [];
-  state.cache.audits = audRes.data || [];
-  updateLiveEstafetBar(state.cache.approvals);
-}
-
-async function renderCurrentView() {
-  const container = $('#view-container');
-  if (!container) return;
-  container.innerHTML = `<div style="padding:40px;text-align:center;color:#64748b;"><div style="font-weight:600;font-size:15px;">Memuat layar kerja PT BANK PBS INBI SYARIAH (${escapeHTML(getActiveKelasLabel())})...</div></div>`;
-
-  try {
-    await fetchClassData();
-  } catch (err) {
-    showToast(`Gagal memuat data database: ${err.message}`, 'error');
-  }
-
-  switch (state.activeView) {
-    case 'dashboard': renderDashboard(container); break;
-    case 'approvals': renderApprovals(container); break;
-    case 'cif-accounts': renderCifAccounts(container); break;
-    case 'teller-transfer': renderTellerTransfer(container); break;
-    case 'payment-qris': renderPaymentQris(container); break;
-    case 'card-sdb': renderCardSdb(container); break;
-    case 'financing': renderFinancing(container); break;
-    case 'wealth-ziswaf': renderWealthZiswaf(container); break;
-    case 'accounting-reports': renderAccountingReports(container); break;
-    case 'audit-trail': renderAuditTrail(container); break;
-    default: renderDashboard(container);
-  }
-}
-
-// ============================================================================
-// 1. DASHBOARD MEJA
-// ============================================================================
-function renderDashboard(container) {
-  const { accounts, financing, approvals, transactions } = state.cache;
-  const effMeta = getEffectiveMeta();
-  const liveAccounts = accounts.filter((a) => ['LIVE', 'COMPLETED'].includes((a.status || 'LIVE').toUpperCase()));
-  const totalDPK_IDR = liveAccounts.filter((a) => (a.currency || 'IDR') === 'IDR').reduce((sum, a) => sum + (Number(a.balance) || 0), 0);
-  const totalDPK_USD = liveAccounts.filter((a) => a.currency === 'USD').reduce((sum, a) => sum + (Number(a.balance) || 0), 0);
-  const liveFinancing = financing.filter((f) => ['LIVE', 'COMPLETED'].includes((f.status || '').toUpperCase())).reduce((sum, f) => sum + (Number(f.principal_amount) || 0), 0);
-  const pendingJobs = approvals.filter((a) => ['INAU', 'IHLD', 'LIVE'].includes((a.status || '').toUpperCase())).length;
-  const recentTrx = transactions.slice(0, 20);
-  const limitLabel = effMeta.maxLimit === Infinity
-    ? 'Tanpa Batas Limit (Full Authority)'
-    : (effMeta.maxLimit > 0 ? `Limit Otorisasi: s.d. ${formatIDR(effMeta.maxLimit)}` : 'Wewenang Input (Maker Only — Wajib Approval Supervisor)');
-
-  container.innerHTML = `
-    <div style="background:#f0fdfa;border:1px solid #99f6e4;border-left:4px solid #0d9488;padding:14px 16px;border-radius:8px;margin-bottom:18px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-        <span style="font-size:12px;font-weight:800;color:#0f766e;">TATA KELOLA MEJA: ${escapeHTML(effMeta.label.toUpperCase())}</span>
-        <span style="font-size:11.5px;font-weight:700;background:#0f766e;color:#fff;padding:2px 8px;border-radius:4px;">${escapeHTML(limitLabel)}</span>
-      </div>
-      <div style="font-size:13px;color:#1e293b;margin-top:6px;">${escapeHTML(effMeta.jobDesc)}</div>
-    </div>
-
-    <div class="module-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
-      <div>
-        <h2 style="margin:0;color:#0f172a;font-size:20px;">Dashboard Core Banking — PT BANK PBS INBI SYARIAH</h2>
-        <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Lingkup Data: <strong>${escapeHTML(getActiveKelasLabel())}</strong> • Petugas: <strong>${escapeHTML(state.emp.nama_petugas)}</strong></p>
-      </div>
-      <button id="btn-refresh-dash" class="btn btn-secondary" style="padding:8px 14px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:600;">Segarkan Data</button>
-    </div>
-
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;">
-      <div class="kpi-card" style="background:#fff;padding:18px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #0d9488;">
-        <div style="font-size:12px;color:#64748b;font-weight:600;">TOTAL DPK RUPIAH (IDR)</div>
-        <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:6px;">${formatIDR(totalDPK_IDR)}</div>
-        <div style="font-size:11px;color:#0d9488;margin-top:4px;">${liveAccounts.filter((a) => (a.currency || 'IDR') === 'IDR').length} Rekening Aktif INBI</div>
-      </div>
-      <div class="kpi-card" style="background:#fff;padding:18px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #0284c7;">
-        <div style="font-size:12px;color:#64748b;font-weight:600;">TOTAL DPK VALAS (USD)</div>
-        <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:6px;">${formatUSD(totalDPK_USD)}</div>
-        <div style="font-size:11px;color:#0284c7;margin-top:4px;">${liveAccounts.filter((a) => a.currency === 'USD').length} Rekening Valas INBI</div>
-      </div>
-      <div class="kpi-card" style="background:#fff;padding:18px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #d97706;">
-        <div style="font-size:12px;color:#64748b;font-weight:600;">PEMBIAYAAN INBI LIVE</div>
-        <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:6px;">${formatIDR(liveFinancing)}</div>
-        <div style="font-size:11px;color:#d97706;margin-top:4px;">Portofolio Akad Syariah</div>
-      </div>
-      <div class="kpi-card" style="background:#fff;padding:18px;border-radius:10px;border:1px solid #e2e8f0;border-left:4px solid #dc2626;">
-        <div style="font-size:12px;color:#64748b;font-weight:600;">ESTAFET BERKAS AKTIF</div>
-        <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:6px;">${pendingJobs} Berkas</div>
-        <div style="font-size:11px;color:#dc2626;margin-top:4px;">Dalam Proses Otorisasi / BO</div>
-      </div>
-    </div>
-
-    <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
-      <h3 style="margin:0 0 14px;font-size:16px;color:#0f172a;">20 Transaksi Terakhir Cabang (${escapeHTML(getActiveKelasLabel())})</h3>
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;font-size:13px;">
-          <thead>
-            <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;">
-              <th style="padding:10px;">Waktu</th>
-              <th style="padding:10px;">No. Referensi</th>
-              <th style="padding:10px;">Jenis Layanan</th>
-              <th style="padding:10px;">Rekening</th>
-              <th style="padding:10px;">Nominal</th>
-              <th style="padding:10px;">Status</th>
-              <th style="padding:10px;">Petugas</th>
-              <th style="padding:10px;">Resi</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${recentTrx.length === 0 ? `<tr><td colspan="8" style="padding:20px;text-align:center;color:#94a3b8;">Belum ada transaksi pada kelas ini.</td></tr>` : recentTrx.map((t) => `
-              <tr style="border-bottom:1px solid #f1f5f9;">
-                <td style="padding:10px;white-space:nowrap;">${formatDateTimeWIB(t.created_at)}</td>
-                <td style="padding:10px;font-family:monospace;font-weight:600;">${escapeHTML(t.ref_no || t.id)}</td>
-                <td style="padding:10px;">${escapeHTML(t.trx_type || '-')}</td>
-                <td style="padding:10px;">${escapeHTML(t.account_number || '-')}</td>
-                <td style="padding:10px;font-weight:600;">${t.currency === 'USD' ? formatUSD(t.amount) : formatIDR(t.amount)}</td>
-                <td style="padding:10px;">${getStatusBadge(t.status)}</td>
-                <td style="padding:10px;">${escapeHTML(t.nama_petugas || '-')} <span style="font-size:11px;color:#64748b;">(${escapeHTML(t.kelas || '-')})</span></td>
-                <td style="padding:10px;"><button class="btn-print-trx" data-id="${escapeHTML(t.id)}" style="padding:4px 10px;background:#0f766e;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px;">Cetak Resi</button></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-
-  $('#btn-refresh-dash')?.addEventListener('click', () => renderCurrentView());
-  $$('.btn-print-trx', container).forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const trx = state.cache.transactions.find((item) => String(item.id) === btn.getAttribute('data-id'));
-      if (trx) printTransactionSlip(trx);
-    });
-  });
-}
-
-// ============================================================================
-// 2. OTORISASI & ANTREAN (FOUR-EYES PRINCIPLE)
-// ============================================================================
-function renderApprovals(container) {
-  const { approvals } = state.cache;
-  const effMeta = getEffectiveMeta();
-  const isPureDosen = isDosenBase() && !isSimulatingOtherDesk();
-
-  container.innerHTML = `
-    <div style="margin-bottom:20px;">
-      <h2 style="margin:0;color:#0f172a;font-size:20px;">Otorisasi Berkas & Settlement Back Office</h2>
-      <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Tata Kelola Four-Eyes Principle: <strong>Maker (INAU) &rarr; Checker Sesuai Limit Wewenang (APPROVE_LIVE / IHLD / REJECT) &rarr; Back Office (COMPLETE_BO)</strong></p>
-    </div>
-
-    <div style="background:#fff;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
-      <div style="overflow-x:auto;">
-        <table style="width:100%;border-collapse:collapse;font-size:13px;">
-          <thead>
-            <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;">
-              <th style="padding:10px;">Waktu</th>
-              <th style="padding:10px;">Ref / Divisi</th>
-              <th style="padding:10px;">Uraian Transaksi</th>
-              <th style="padding:10px;">Nominal</th>
-              <th style="padding:10px;">Maker</th>
-              <th style="padding:10px;">Status & Jalur Estafet</th>
-              <th style="padding:10px;">Tindakan Wewenang Anda</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${approvals.length === 0 ? `<tr><td colspan="7" style="padding:20px;text-align:center;color:#94a3b8;">Antrean otorisasi kosong.</td></tr>` : approvals.map((app) => {
-              const st = (app.status || 'INAU').toUpperCase();
-              const amt = Number(app.amount) || 0;
-              const relevant = isApprovalRelevantToEffectiveRole(app);
-              const isSelfMaker = !isPureDosen && (app.maker_name || '').toLowerCase() === (state.emp.nama_petugas || '').toLowerCase();
-              const withinLimit = amt <= (effMeta.maxLimit ?? Infinity);
-              const canCheck = relevant && !isSelfMaker && withinLimit && ['CHECKER', 'SUPERVISOR_ALL'].includes(effMeta.group) && ['INAU', 'IHLD'].includes(st);
-              const canBO = relevant && ['BACKOFFICE', 'SUPERVISOR_ALL'].includes(effMeta.group) && st === 'LIVE';
-
-              let statusReason = app.checker_name ? `Diproses: ${escapeHTML(app.checker_name)}` : 'Wewenang Divisi Lain';
-              if (isSelfMaker && ['INAU', 'IHLD'].includes(st)) statusReason = 'Dilarang approve input sendiri (Four-Eyes Principle)';
-              else if (relevant && !withinLimit && ['INAU', 'IHLD'].includes(st)) statusReason = `Melebihi Limit (${formatIDR(effMeta.maxLimit)}) ➔ Eskalasi ke BOSM / BM`;
-
-              return `
-                <tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:10px;white-space:nowrap;">${formatDateTimeWIB(app.created_at)}</td>
-                  <td style="padding:10px;"><div style="font-family:monospace;font-weight:700;">${escapeHTML(app.ref_no || app.record_id)}</div><div style="font-size:11px;color:#0f766e;font-weight:600;">${escapeHTML(app.module_name || '-')}</div></td>
-                  <td style="padding:10px;">${escapeHTML(app.description || '-')}</td>
-                  <td style="padding:10px;font-weight:600;">${formatIDR(amt)}</td>
-                  <td style="padding:10px;">${escapeHTML(app.maker_name || app.nama_petugas || '-')}</td>
-                  <td style="padding:10px;">${getStatusBadge(st)}<div style="font-size:11px;color:#64748b;margin-top:3px;">${escapeHTML(getNextStepGuidance(app.module_name, st, amt))}</div></td>
-                  <td style="padding:10px;white-space:nowrap;">
-                    ${canCheck ? `
-                      <button class="btn-app-act" data-id="${escapeHTML(app.id)}" data-act="APPROVE_LIVE" style="padding:4px 8px;background:#16a34a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;margin-right:4px;">APPROVE LIVE</button>
-                      <button class="btn-app-act" data-id="${escapeHTML(app.id)}" data-act="IHLD" style="padding:4px 8px;background:#d97706;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;margin-right:4px;">HOLD</button>
-                      <button class="btn-app-act" data-id="${escapeHTML(app.id)}" data-act="REJECT" style="padding:4px 8px;background:#dc2626;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;">REJECT</button>
-                    ` : ''}
-                    ${canBO ? `<button class="btn-app-act" data-id="${escapeHTML(app.id)}" data-act="COMPLETE_BO" style="padding:4px 10px;background:#1d4ed8;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:11px;font-weight:600;">COMPLETE BACK OFFICE</button>` : ''}
-                    ${!canCheck && !canBO ? `<span style="font-size:11px;color:#64748b;">${statusReason}</span>` : ''}
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-
-  $$('.btn-app-act', container).forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await processApprovalAction(btn.getAttribute('data-id'), btn.getAttribute('data-act'));
-    });
-  });
-}
-
-async function processApprovalAction(approvalId, actionType) {
-  const approval = state.cache.approvals.find((a) => String(a.id) === String(approvalId));
-  if (!approval) return;
-
-  const newStatusMap = { APPROVE_LIVE: 'LIVE', IHLD: 'IHLD', REJECT: 'REJECTED', COMPLETE_BO: 'COMPLETED' };
-  const nextStatus = newStatusMap[actionType] || 'LIVE';
-  const effKey = getEffectiveRoleKey();
-
-  try {
-    const { error: rpcError } = await supabase.rpc('rpc_process_approval', {
-      p_approval_id: approval.id,
-      p_action: actionType,
-      p_checker_username: effKey,
-      p_checker_name: state.emp.nama_petugas
-    });
-
-    if (rpcError) {
-      await supabase.from('approvals').update({
-        status: nextStatus,
-        checker_username: effKey,
-        checker_name: state.emp.nama_petugas,
-        updated_at: new Date().toISOString()
-      }).eq('id', approval.id);
-
-      const targetTable = approval.target_table;
-      const targetId = approval.record_id;
-      if (targetTable && targetId) {
-        const updatePayload = { status: nextStatus, approved_by: state.emp.nama_petugas };
-        if (targetTable === 'financing') updatePayload.checker_username = effKey;
-        await supabase.from(targetTable).update(updatePayload).eq('id', targetId);
-      }
-
-      if (actionType === 'APPROVE_LIVE' && approval.target_table === 'transactions') await applyApprovedTransactionBalance(approval);
-      if (actionType === 'APPROVE_LIVE' && approval.target_table === 'financing') await applyApprovedFinancingDisbursement(approval);
-    }
-
-    await writeAuditLog(actionType, 'APPROVALS', approval.ref_no || approval.id, `Status diubah menjadi ${nextStatus} oleh ${state.emp.nama_petugas}`);
-    showToast(`Otorisasi berhasil: ${approval.ref_no || approval.id} -> ${nextStatus}`, 'success');
-    await checkIncomingJobs(true);
-    renderCurrentView();
-  } catch (err) {
-    showToast(`Gagal memproses otorisasi: ${err.message}`, 'error');
-  }
-}
-
-async function applyApprovedTransactionBalance(approval) {
-  const trx = state.cache.transactions.find((t) => String(t.id) === String(approval.record_id));
-  if (!trx) return;
-  const amt = Number(trx.amount) || 0;
-  const srcAcc = state.cache.accounts.find((a) => a.account_number === trx.account_number);
-  const dstAcc = trx.target_account ? state.cache.accounts.find((a) => a.account_number === trx.target_account) : null;
-
-  if (trx.trx_type === 'SETOR_TUNAI' && srcAcc) {
-    await supabase.from('accounts').update({ balance: (Number(srcAcc.balance) || 0) + amt }).eq('id', srcAcc.id);
-    await postJournalEntry({ refNo: trx.ref_no, description: `Setor Tunai ke Rek ${srcAcc.account_number}`, debitAccount: '10101 - Kas Teller Rupiah/Valas INBI', creditAccount: `20101 - Simpanan ${srcAcc.akad} (${srcAcc.account_number})`, amount: amt, currency: trx.currency || 'IDR' });
-  } else if (trx.trx_type === 'TARIK_TUNAI' && srcAcc) {
-    await supabase.from('accounts').update({ balance: Math.max(0, (Number(srcAcc.balance) || 0) - amt) }).eq('id', srcAcc.id);
-    await postJournalEntry({ refNo: trx.ref_no, description: `Tarik Tunai dari Rek ${srcAcc.account_number}`, debitAccount: `20101 - Simpanan ${srcAcc.akad} (${srcAcc.account_number})`, creditAccount: '10101 - Kas Teller Rupiah/Valas INBI', amount: amt, currency: trx.currency || 'IDR' });
-  } else if (srcAcc) {
-    await supabase.from('accounts').update({ balance: Math.max(0, (Number(srcAcc.balance) || 0) - amt) }).eq('id', srcAcc.id);
-    if (dstAcc) await supabase.from('accounts').update({ balance: (Number(dstAcc.balance) || 0) + amt }).eq('id', dstAcc.id);
-    await postJournalEntry({ refNo: trx.ref_no, description: `${trx.trx_type} dari ${srcAcc.account_number} ke ${trx.target_account || 'Bank Lain'}`, debitAccount: `20101 - Simpanan Nasabah (${srcAcc.account_number})`, creditAccount: dstAcc ? `20102 - Simpanan Tujuan (${dstAcc.account_number})` : '10201 - Rekening Perantara BI / Kliring', amount: amt, currency: trx.currency || 'IDR' });
-  }
-}
-
-async function applyApprovedFinancingDisbursement(approval) {
-  const fin = state.cache.financing.find((f) => String(f.id) === String(approval.record_id));
-  if (!fin) return;
-  const acc = state.cache.accounts.find((a) => a.account_number === fin.account_number);
-  const amt = Number(fin.principal_amount) || 0;
-  if (acc && amt > 0) await supabase.from('accounts').update({ balance: (Number(acc.balance) || 0) + amt }).eq('id', acc.id);
-  await postJournalEntry({ refNo: fin.contract_no || approval.ref_no, description: `Pencairan Pembiayaan ${fin.akad} a.n ${fin.customer_name}`, debitAccount: `10401 - Piutang/Pembiayaan ${fin.akad}`, creditAccount: `20101 - Rekening Nasabah (${fin.account_number})`, amount: amt, currency: 'IDR' });
-}
-
-// ============================================================================
+    applyKelasFilter
+    // ============================================================================
 // 3. CIF, CUSTOMER 360° INQUIRY, PEMBUKAAN, BLOKIR & TUTUP REKENING
 // ============================================================================
 function renderCifAccounts(container) {
@@ -1063,7 +712,6 @@ function renderCifAccounts(container) {
   const canInput = ['MAKER', 'SUPERVISOR_ALL'].includes(effMeta.group);
   const canManageAcc = ['cs', 'csspv', 'bosm', 'bm', 'dosen'].includes(getEffectiveRoleKey());
 
-  // Logika Customer 360° Inquiry
   const q = (state.inquiryQuery || '').trim().toLowerCase();
   let inquiryHTML = '';
   if (q.length >= 2) {
@@ -1087,17 +735,17 @@ function renderCifAccounts(container) {
             <div>
               <span style="font-size:11px;font-weight:800;color:#0f766e;background:#ccfbf1;padding:2px 8px;border-radius:4px;">CUSTOMER 360° VIEW DITEMUKAN</span>
               <h4 style="margin:6px 0 2px;font-size:16px;color:#0f172a;">${escapeHTML(matchedCust.full_name)} (${escapeHTML(matchedCust.cif_no)})</h4>
-              <div style="font-size:12px;color:#475569;">NIK: <strong>${escapeHTML(matchedCust.nik)}</strong> • HP: ${escapeHTML(matchedCust.phone)} • Alamat: ${escapeHTML(matchedCust.address)}</div>
+              <div style="font-size:12px;color:#475569;">NIK: <strong>\${escapeHTML(matchedCust.nik)}</strong> • HP: ${escapeHTML(matchedCust.phone)} • Alamat: ${escapeHTML(matchedCust.address)}</div>
             </div>
             <div style="text-align:right;">
               <div style="font-size:11px;color:#64748b;">Status SLIK OJK</div>
-              <div style="font-weight:800;color:${(matchedCust.slik_status || '').includes('Kol 1') ? '#166534' : '#991b1b'};font-size:13px;">${escapeHTML(matchedCust.slik_status || 'Kol 1 - Lancar')}</div>
+              <div style="font-weight:800;color:${(matchedCust.slik_status \vert{}\vert{} '').includes('Kol 1') ? '#166534' : '#991b1b'};font-size:13px;">${escapeHTML(matchedCust.slik_status || 'Kol 1 - Lancar')}</div>
             </div>
           </div>
 
-          <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:6px;">Portofolio Rekening Simpanan (${custAccs.length} Rekening):</div>
+          <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:6px;">Portofolio Rekening Simpanan (\${custAccs.length} Rekening):</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px;">
-            ${custAccs.length === 0 ? '<div style="font-size:12px;color:#64748b;">Belum memiliki rekening.</div>' : custAccs.map((a) => {
+            \${custAccs.length === 0 ? '<div style="font-size:12px;color:#64748b;">Belum memiliki rekening.</div>' : custAccs.map((a) => {
               const isHaji = (a.akad || '').toLowerCase().includes('haji');
               const hajiPct = isHaji ? Math.min(100, Math.round((Number(a.balance || 0) / 25000000) * 100)) : 0;
               return `
@@ -1109,7 +757,8 @@ function renderCifAccounts(container) {
                   <div style="font-size:11.5px;color:#334155;margin-top:3px;">${escapeHTML(a.akad)}</div>
                   <div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:4px;">${a.currency === 'USD' ? formatUSD(a.balance) : formatIDR(a.balance)}</div>
                   ${isHaji ? `
-                    <div style="margin-top:6px;font-size:11px;color:#0f766e;font-weight:700;">Progres Porsi Haji (Rp 25 Jt): ${hajiPct}% ${hajiPct >= 100 ? '✅ SIAP SISKOHAT' : ''}</div>
+                    <div style="margin-top:6px;font-size:11px;color:#0f766e;font-weight:700;">Progres Porsi Haji (Rp 25 Jt): ${hajiPct}\%${haji
+          ${hajiPct >= 100 ? '✅ SIAP SISKOHAT' : ''}</div>
                     <div style="background:#e2e8f0;height:6px;border-radius:4px;overflow:hidden;margin-top:3px;"><div style="background:#0f766e;height:100%;width:${hajiPct}%;"></div></div>
                   ` : ''}
                 </div>
@@ -1133,7 +782,6 @@ function renderCifAccounts(container) {
       <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Standar BSI: Nomor rekening 10 digit otomatis (700/701/702/705/708), validasi setoran minimal produk, SLIK OJK, blokir, & tutup rekening.</p>
     </div>
 
-    <!-- BILAH PENCARIAN CEPAT CUSTOMER 360° INQUIRY -->
     <div style="background:#fff;padding:16px 20px;border-radius:10px;border:1px solid #cbd5e1;margin-bottom:20px;">
       <div style="font-size:13px;font-weight:800;color:#0f766e;margin-bottom:8px;">🔍 CUSTOMER & ACCOUNT INQUIRY (PENCARIAN CEPAT STANDAR BSI)</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1244,7 +892,6 @@ function renderCifAccounts(container) {
     </div>
   `;
 
-  // Event Inquiry 360
   $('#btn-search-360')?.addEventListener('click', () => {
     state.inquiryQuery = $('#input-inquiry-360')?.value || '';
     renderCurrentView();
@@ -1261,7 +908,6 @@ function renderCifAccounts(container) {
     renderCurrentView();
   });
 
-  // Auto-update minimal setoran saat memilih produk tabungan
   $('#acc-akad')?.addEventListener('change', (e) => {
     const prod = SAVINGS_PRODUCTS.find((p) => p.label === e.target.value);
     if (prod) {
@@ -1270,7 +916,7 @@ function renderCifAccounts(container) {
       $('#acc-deposit').value = prod.minDeposit;
       $('#lbl-min-deposit').textContent = `Min ${prod.currency === 'USD' ? '$' + prod.minDeposit : formatIDR(prod.minDeposit)}`;
     }
-  });
+  });          
 
   $('#form-new-cif')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1363,7 +1009,6 @@ function renderCifAccounts(container) {
     renderCurrentView();
   });
 
-  // Blokir / Buka Blokir / Tutup Rekening
   $$('.btn-freeze-acc', container).forEach((btn) => {
     btn.addEventListener('click', async () => {
       const acc = state.cache.accounts.find((a) => String(a.id) === btn.getAttribute('data-id'));
@@ -1468,8 +1113,7 @@ function renderTellerTransfer(container) {
   const effMeta = getEffectiveMeta();
   const canInput = ['MAKER', 'SUPERVISOR_ALL'].includes(effMeta.group);
 
-  // Perhitungan Kas Khazanah / Laci Teller Hari Ini
-  const modalAwalKas = 250000000; // Rp 250 Juta modal pagi dari khazanah
+  const modalAwalKas = 250000000;
   const liveKasTrx = transactions.filter((t) => ['LIVE', 'COMPLETED'].includes((t.status || '').toUpperCase()) && (t.currency || 'IDR') === 'IDR');
   const totalKasMasuk = liveKasTrx.filter((t) => t.trx_type === 'SETOR_TUNAI').reduce((s, t) => s + Number(t.amount || 0), 0);
   const totalKasKeluar = liveKasTrx.filter((t) => t.trx_type === 'TARIK_TUNAI').reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -1481,7 +1125,6 @@ function renderTellerTransfer(container) {
       <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Standar BSI: Setor/Tarik Tunai (saldo mengendap min Rp 50.000), Overbooking, BI-FAST (maks Rp 250 Jt), SKNBI, dan BI-RTGS (min Rp 100 Jt).</p>
     </div>
 
-    <!-- MONITOR KAS KHAZANAH / LACI TELLER -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:20px;">
       <div style="background:#f8fafc;padding:12px 14px;border-radius:8px;border:1px solid #cbd5e1;">
         <div style="font-size:11px;color:#64748b;font-weight:700;">MODAL AWAL KHAZANAH</div>
@@ -1537,13 +1180,7 @@ function renderTellerTransfer(container) {
         <table style="width:100%;border-collapse:collapse;font-size:13px;">
           <thead>
             <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;">
-              <th style="padding:10px;">Ref No</th>
-              <th style="padding:10px;">Jenis</th>
-              <th style="padding:10px;">Rekening</th>
-              <th style="padding:10px;">Tujuan</th>
-              <th style="padding:10px;">Nominal</th>
-              <th style="padding:10px;">Status</th>
-              <th style="padding:10px;">Aksi</th>
+              <th style="padding:10px;">Ref No</th><th style="padding:10px;">Jenis</th><th style="padding:10px;">Rekening</th><th style="padding:10px;">Tujuan</th><th style="padding:10px;">Nominal</th><th style="padding:10px;">Status</th><th style="padding:10px;">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -1745,8 +1382,7 @@ function renderPaymentQris(container) {
     });
   });
 }
-
-// ============================================================================
+  // ============================================================================
 // 6. KARTU ATM, BUKU TABUNGAN, SDB & KOMPLAIN
 // ============================================================================
 function renderCardSdb(container) {
@@ -2102,7 +1738,6 @@ function renderAccountingReports(container) {
   const totalCredit = journals.reduce((sum, j) => sum + (Number(j.credit) || 0), 0);
   const isBalanced = Math.abs(totalDebit - totalCredit) < 1;
 
-  // Hitung Posisi Neraca Syariah PSAK 101
   const liveIDR = accounts.filter((a) => ['LIVE', 'COMPLETED'].includes((a.status || '').toUpperCase()) && (a.currency || 'IDR') === 'IDR');
   const dpkWadiah = liveIDR.filter((a) => !(a.akad || '').toLowerCase().includes('mudharabah') && !(a.akad || '').toLowerCase().includes('deposito')).reduce((s, a) => s + Number(a.balance || 0), 0);
   const dpkMudharabah = liveIDR.filter((a) => (a.akad || '').toLowerCase().includes('mudharabah') || (a.akad || '').toLowerCase().includes('deposito')).reduce((s, a) => s + Number(a.balance || 0), 0);
@@ -2121,7 +1756,6 @@ function renderAccountingReports(container) {
       </div>
     </div>
 
-    <!-- IKHTISAR NERACA SYARIAH PSAK 101 -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:20px;">
       <div style="background:#fff;padding:16px;border-radius:10px;border:1px solid #cbd5e1;">
         <div style="font-size:12px;font-weight:800;color:#0f766e;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-bottom:8px;">AKTIVA (ASET) SYARIAH</div>
@@ -2166,7 +1800,6 @@ function renderAccountingReports(container) {
     </div>
   `;
 
-  // Proses End-of-Day & Distribusi Bagi Hasil Mudharabah (Nisbah & Pajak PPh 20%)
   $('#btn-run-eod')?.addEventListener('click', async () => {
     const mudharabahAccs = state.cache.accounts.filter((a) =>
       ['LIVE', 'COMPLETED'].includes((a.status || '').toUpperCase()) &&
@@ -2184,8 +1817,8 @@ function renderAccountingReports(container) {
     const eodRef = generateRefNo('EOD');
 
     for (const acc of mudharabahAccs) {
-      const grossProfit = Math.round(Number(acc.balance) * 0.0035); // Ekuivalen ~4.2% p.a. bulanan
-      const netProfit = Math.round(grossProfit * 0.8); // Setelah PPh 20%
+      const grossProfit = Math.round(Number(acc.balance) * 0.0035);
+      const netProfit = Math.round(grossProfit * 0.8);
       if (netProfit > 0) {
         await supabase.from('accounts').update({ balance: Number(acc.balance) + netProfit }).eq('id', acc.id);
         await postJournalEntry({
@@ -2464,3 +2097,4 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 });
+  
