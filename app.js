@@ -140,10 +140,17 @@ function printDocumentWindow({ title, docNo, status, customer = '-', account = '
   if (!win) { showToast('Izinkan pop-up browser untuk mencetak dokumen!', 'warning'); return; }
   const rowsHTML = rows.map((r) => `<tr><td style="padding:6px 8px;color:#475569;width:42%;">${escapeHTML(r.label)}</td><td style="padding:6px 8px;font-weight:700;">: ${escapeHTML(r.value)}</td></tr>`).join('');
   const tblHTML = tableHeaders.length ? `<table style="width:100%;border-collapse:collapse;margin-top:14px;font-size:12px;"><thead><tr style="background:#0f766e;color:#fff;">${tableHeaders.map((h) => `<th style="padding:7px;text-align:left;">${escapeHTML(h)}</th>`).join('')}</tr></thead><tbody>${tableRows.map((tr) => `<tr style="border-bottom:1px solid #cbd5e1;">${tr.map((td) => `<td style="padding:6px;">${escapeHTML(td)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
+  const logoSrc = new URL('./logo-inbi.png', window.location.href).href;
 
   win.document.write(`<!DOCTYPE html><html><head><title>${escapeHTML(title)}</title></head><body style="font-family:Arial,sans-serif;padding:24px;color:#0f172a;max-width:760px;margin:auto;">
-    <div style="border-bottom:3px solid #0f766e;padding-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
-      <div><h2 style="margin:0;color:#0f766e;">PT BANK PBS INBI SYARIAH</h2><div style="font-size:12px;color:#475569;">Laboratorium Perbankan Syariah — Institut Binamadani Indonesia (INBI-001)</div></div>
+    <div style="border-bottom:3px solid #0f766e;padding-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="${escapeHTML(logoSrc)}" alt="Logo Bank PBS INBI" style="height:44px;width:auto;max-width:72px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none';">
+        <div>
+          <h2 style="margin:0;color:#0f766e;">PT BANK PBS INBI SYARIAH</h2>
+          <div style="font-size:12px;color:#475569;">Laboratorium Perbankan Syariah — Institut Binamadani Indonesia (INBI-001)</div>
+        </div>
+      </div>
       <div style="text-align:right;"><span style="background:#0f766e;color:#fff;padding:4px 10px;border-radius:4px;font-size:12px;font-weight:700;">${escapeHTML(status)}</span><div style="font-size:11px;margin-top:4px;font-family:monospace;">${escapeHTML(docNo)}</div></div>
     </div>
     <h3 style="text-align:center;margin:16px 0;text-transform:uppercase;">${escapeHTML(title)}</h3>
@@ -160,7 +167,7 @@ function printDocumentWindow({ title, docNo, status, customer = '-', account = '
       <div>Nasabah / Pemohon<br><br><br><strong>( ${escapeHTML(customer)} )</strong></div>
       <div>Validated by Core Banking INBI<br><br><br><strong>( ${escapeHTML(state.emp?.nama_petugas || 'Petugas')} )</strong></div>
     </div>
-    <script>window.onload = () => window.print();</script>
+    <script>window.onload = () => setTimeout(() => window.print(), 250);</script>
   </body></html>`);
   win.document.close();
 }
