@@ -15,5 +15,5 @@ jobs:
           curl -f -s -o /dev/null \
             -H "apikey: sb_publishable_QBwV8Oc-e13nElI4MpcJ_Q_L9doXUiC" \
             -H "Authorization: Bearer sb_publishable_QBwV8Oc-e13nElI4MpcJ_Q_L9doXUiC" \
-            "https://dyauujhoxgkjyqlknezn.supabase.co/rest/v1/products?select=kode_produk&limit=1"
+            "https://dyauujhoxgkjyqlknezn.supabase.co/rest/v1/customers?select=id&limit=1"
           echo "Supabase berhasil di-ping dan tetap aktif!"
