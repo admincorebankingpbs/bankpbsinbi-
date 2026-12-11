@@ -36,7 +36,7 @@ const ROLE_CONFIG = {
   dosen: { shortName: 'Dosen (All)', label: 'Dosen / Supervisor Lab', unit: 'Pengawas Praktikum Perbankan Syariah', group: 'SUPERVISOR_ALL', approvalModules: ['ALL'], views: ALL_VIEWS, maxLimit: Infinity, jobDesc: 'Super-Control Praktikum: Memantau seluruh kelas & semua divisi sekaligus.' }
 };
 
-const STORAGE_KEY = 'bankpbsinbi_session_v9';
+const STORAGE_KEY = 'bankpbsinbi_session_v10';
 let state = {
   emp: null, activeView: 'dashboard', realtimeChannel: null, pollingTimer: null, lastQueueIds: new Set(),
   cache: { customers: [], accounts: [], transactions: [], financing: [], approvals: [], payments: [], complaints: [], journals: [], audits: [] }
@@ -155,7 +155,7 @@ async function handleLogin(e) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.emp));
   await writeAudit('LOGIN', 'AUTH', username, `Login awal sebagai ${meta.label} (${kelas})`);
   enterAppShell();
-  showToast(`Selamat bertugas, ${petugas}! Gunakan bar meja di atas untuk roleplay semua divisi.`, 'success');
+  showToast(`Selamat bertugas, ${petugas}! Pilih tombol meja di atas untuk roleplay semua divisi.`, 'success');
 }
 
 function handleLogout() {
@@ -167,18 +167,42 @@ function handleLogout() {
   $('#login-screen')?.classList.remove('hidden');
 }
 
+// ============================================================================
+// BAR TOMBOL PINDAH MEJA PEGAWAI (OTOMATIS TAMPIL DI SEMUA AKUN)
+// ============================================================================
 function renderDeskSwitcherBar() {
-  const bar = $('#dosen-switcher-bar');
-  const wrap = $('#dosen-role-buttons');
-  if (!bar || !wrap || !state.emp) return;
+  if (!state.emp) return;
+  let bar = $('#dosen-switcher-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'dosen-switcher-bar';
+    bar.style.cssText = 'background:#f1f5f9;border-bottom:2px solid #cbd5e1;padding:10px 14px;';
+    bar.innerHTML = `
+      <div id="dosen-active-demo-label" style="font-size:11.5px;font-weight:800;color:#0f766e;margin-bottom:6px;"></div>
+      <div id="dosen-role-buttons" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+    `;
+    const feedParent = $('#estafet-feed')?.parentElement;
+    if (feedParent && feedParent.parentNode) {
+      feedParent.parentNode.insertBefore(bar, feedParent.nextSibling);
+    } else {
+      $('#view-container')?.parentNode?.insertBefore(bar, $('#view-container'));
+    }
+  }
+
   bar.classList.remove('hidden');
+  bar.style.display = 'block';
+  const wrap = $('#dosen-role-buttons');
+  if (!wrap) return;
+
   const cur = getEffectiveRoleKey();
   const meta = getEffectiveMeta();
   if ($('#dosen-active-demo-label')) {
-    $('#dosen-active-demo-label').textContent = `Meja Roleplay Aktif: ${meta.label} • ${getKelasLabel()} (Data Tersimpan Real-Time)`;
+    $('#dosen-active-demo-label').textContent = `🔄 PINDAH MEJA ROLEPLAY (Aktif: ${meta.label} • ${getKelasLabel()}):`;
   }
+
   const roles = ['cs', 'csspv', 'teller', 'tellerspv', 'funding', 'ao', 'analyst', 'financing', 'collection', 'bmgr', 'backoffice', 'boh', 'ico', 'bosm', 'bm', 'dosen'];
-  wrap.innerHTML = roles.map((r) => `<button type="button" class="btn-d-sw" data-r="${r}" style="padding:5px 9px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;background:${cur === r ? '#0f766e' : '#fff'};color:${cur === r ? '#fff' : '#1e293b'};border:1px solid #cbd5e1;">${ROLE_CONFIG[r].shortName}</button>`).join('');
+  wrap.innerHTML = roles.map((r) => `<button type="button" class="btn-d-sw" data-r="${r}" style="padding:5px 9px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;background:${cur === r ? '#0f766e' : '#fff'};color:${cur === r ? '#fff' : '#1e293b'};border:1px solid ${cur === r ? '#0f766e' : '#cbd5e1'};">${ROLE_CONFIG[r].shortName}</button>`).join('');
+
   $$('.btn-d-sw', wrap).forEach((b) => b.addEventListener('click', async () => {
     state.emp.simulated_role = b.getAttribute('data-r');
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.emp));
